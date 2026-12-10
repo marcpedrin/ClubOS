@@ -28,3 +28,5 @@ npm run seed:generate  # Developer 1 only: regenerate supabase/seed.sql from dem
 
 ## After finishing a slice
 `npm run build` and `npm run check -- --owner <module>`, commit your folder on your feature branch, push, then post a `COMPLETED` message (files and exports) in your comms file and push it to `main`.
+
+Submitting a module for integration: follow `INTEGRATION.md` (COMPLETED message template and per-module checklist).

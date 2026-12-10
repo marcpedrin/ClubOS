@@ -286,7 +286,7 @@ In demo mode, writes are kept in memory until the page reloads. Seed data comes 
 | URL | `https://vvjayalpymvahoutgyso.supabase.co` |
 | Frontend key | publishable key (`sb_publishable_…`), ask Developer 1. It goes in `.env.local`, never in git |
 | Migrations applied | `20261210000000_init.sql`, `20261210010000_hardening.sql` |
-| Pending | `20261210020000_split_policies.sql` (performance-only policy split; run in the SQL editor, then `npm run test:rls`) |
+| Not applied yet | `20261210020000_split_policies.sql`: performance-only. Splits 3 `for all` policies into insert/update/delete policies with identical conditions (SELECT access is unchanged: separate read policies already exist on all 3 tables). Waiting for explicit approval; run it in the SQL editor, then `npm run test:rls`. The live DB is correct and fully tested without it |
 | Data | demo dataset loaded with `npm run seed:live` (2 clubs, 1,692 rows) |
 | Verified | 17 tables with RLS; 31/31 live RLS tests pass; app tested signed in as owner, coach, athlete and a second-club admin |
 
@@ -366,6 +366,8 @@ git push origin feature/<yours>
 - Communication updates go to `main` separately; see `team-comms/README.md`.
 
 ## 10. Integration rules (Developer 1 owns integration)
+
+Full submission template, validation steps, per-module checklists and milestones: **[INTEGRATION.md](INTEGRATION.md)**.
 
 1. Each developer pushes working slices to their feature branch (direct pushes, no PR required) once `npm run build` and `npm run check -- --owner <module>` pass. Then they post a COMPLETED message in `team-comms/` listing files and exports.
 2. Developer 1 merges the feature branch into `main`, resolves conflicts and posts an INTEGRATION message.
