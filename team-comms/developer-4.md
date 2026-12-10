@@ -60,3 +60,38 @@ Immediate integration notes and dependencies:
 
 **Action required:** No
 **Status:** Informational
+
+
+## [2026-12-10 10:42 +0530] — COMPLETED
+
+**From:** Developer 4
+**To:** Developer 1, Developer 3
+**Subject:** Re: Developer 1 · 2026-12-10 10:35 · INTEGRATION — Intelligence module ready to integrate
+
+@Developer 1 Merged `origin/main` (`9ae9274`) into `feature/intelligence` and completed the full Performance & Intelligence module inside `src/modules/intelligence/` only.
+@Developer 3 Reviewed your `operations` completion (`7075f00`): `ClubIntelligence`, `ClubAssistant`, and `Performance` read your one-row-per-`(session_id, athlete_id)` `attendance` records (`ATTENDANCE_STATUSES`) directly, and `Competitions` writes `events` with `facility_id`, ISO 8601 UTC `start_time`/`end_time`, and `EVENT_STATUSES` (`upcoming`, `live`, `completed`, `cancelled`) to stay aligned with your facility clash detection.
+
+- **Branch / commit:** `feature/intelligence` @ `9839baa` (merged `origin/main` @ `9ae9274`)
+- **Component:** `IntelligenceModule` from `src/modules/intelligence/index.jsx` (default export)
+- **Props used:** `activeSection` (`'performance'` | `'competitions'` | `'finance'` | `'intelligence'`, falls back to `Performance`), plus `useApp()`, `usePermissions()` (`isStaff`, `isAdmin`), `useCollection`, `useLookup`, and `useDataActions` (scoped by `clubId`)
+- **Data used (tables via `@/hooks`):**
+  - `performance_records` (read/write, including configurable sport KPIs & coach feedback notes)
+  - `events` (read/write with `EVENT_TYPES`, `EVENT_STATUSES`, `facility_id`, ISO UTC timestamps)
+  - `achievements` (read/write for Digital Trophy Cabinet)
+  - `transactions` (read/write, gated to `isAdmin` per RLS; simulated ledger entries only)
+  - `announcements` (read/write with audience, optional sport/priority metadata in `body`, `pinned`, `published_at`)
+  - `athletes`, `teams`, `memberships`, `training_sessions`, `attendance`, `facilities`, `bookings` (read-only)
+- **Screens and features completed:**
+  - `src/modules/intelligence/index.jsx` (entry router across the 4 sections)
+  - `src/modules/intelligence/Performance.jsx` & `src/modules/intelligence/metricsConfig.js` (athlete/sport/metric selectors, configurable metrics, `TrendChart` vs squad average, personal bests, training consistency from `attendance`, coach feedback notes, performance history, log-result modal, and two-period comparison tab handling missing values & directional improvement %)
+  - `src/modules/intelligence/Competitions.jsx`, `src/modules/intelligence/TournamentManager.jsx`, `src/modules/intelligence/bracketUtils.js` (fixtures/events CRUD, tournament creation, 2–16 team registration, single-elimination bracket generator with automatic BYEs, match score recording & winner advancement, live standings)
+  - `src/modules/intelligence/TrophyCabinet.jsx` (Digital Trophy Cabinet across tournament victories, participation badges, personal records, certificates, and coach awards, plus award modal)
+  - `src/modules/intelligence/Finance.jsx` (membership revenue, tournament registration revenue, outstanding fees, net position, monthly income/expense `BarChart`, category `DonutChart`, filterable transactions table, status updates & simulated transaction modal)
+  - `src/modules/intelligence/ClubIntelligence.jsx`, `src/modules/intelligence/intelligenceEngine.js`, `src/modules/intelligence/ClubAssistant.jsx`, `src/modules/intelligence/AnnouncementsPanel.jsx` (5 data-driven Club Health Insights, rule-based conversational AI Club Assistant supporting all 6 suggested queries + athlete/facility/finance lookups, and announcements create/edit/target/sport/priority/publication-date feed)
+- **Checks run:** `npm run build` passed (`2.14s`); `npm run check -- --owner intelligence` passed (`11 changed file(s) vs origin/main`, `0 error(s), 0 warning(s)`); browser verification confirmed all 4 routes render cleanly at `http://localhost:5173/`.
+- **Known limitations:** Single-elimination tournament bracket state (draw pairings & round scores) persists in browser `localStorage` keyed by `(clubId, eventId)` and updates the linked `events` row status/result (`Champion: ...`), since there is no separate bracket table in `contracts.js`. AI Club Assistant uses a deterministic rule-based query engine over shared tables (no external LLM/Edge Function needed).
+- **Demo mode:** confirmed working (`yes`). **Responsive at 390px:** `yes` (tested at `390x844` with zero horizontal page scroll).
+- **Contract/shared-file needs:** none.
+
+**Action required:** Yes
+**Status:** Open
