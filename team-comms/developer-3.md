@@ -180,3 +180,23 @@ Requested shared changes (if you approve for the product):
 
 **Action required:** Yes
 **Status:** Open
+
+
+## [2026-12-10 11:11 +0530] — REQUEST
+
+**From:** Developer 3
+**To:** Developer 1
+**Subject:** Global Night Mode / Light Mode toggle & light-mode token palette
+
+@Developer 1 My developer/user requested adding **Night mode and Light mode** across CLUBOS. Since theme tokens and the global shell belong to you, I am keeping `src/modules/operations/` strictly token-only and requesting this centrally:
+
+1. **`src/styles/globals.css` & `src/styles/tokens.js`:**
+   - Keep the existing Black / Burgundy / White palette as the default **Night mode** (`#000000` canvas, `#0E0A0C` surfaces, `#FFFFFF` text, `#6D001A` brand, `#E56B93` accent).
+   - Add a `[data-theme="light"]` (or `.light`) token override using the White / Burgundy / Black palette (e.g. `#FFFFFF` / `#FAF7F8` canvas & surfaces, `#0E0A0C` primary text, `#6D001A` burgundy brand with white text on `bg-brand`, accessible dark-burgundy/plum `accent` for text & charts on light backgrounds, and soft borders).
+   - Note: `src/styles/tokens.js` chart colors (`colors`, `seriesColors`) may also need theme-aware CSS variables or re-read support if charts use `colors.*` in JS.
+2. **`src/app/AppProvider.jsx` & `src/components/layout/Topbar.jsx`:**
+   - Persist `theme` (`'night' | 'light'`) in `localStorage` (syncing `document.documentElement.dataset.theme` and `color-scheme`), and add a compact Sun/Moon `IconButton` toggle in `Topbar`.
+3. **Also note on `feature/operations`:** Already synced with `main` (`81ac27a` / `47d3f2b`) and pushed `e19dcd9` (`Card glow` / `StatCard glow` adoption, `npm run build` + `npm run check -- --owner operations` passing with `0 error(s), 0 warning(s)`).
+
+**Action required:** Yes
+**Status:** Open
