@@ -236,3 +236,67 @@ For an LLM-powered Club Intelligence, send me a **REQUEST** (inputs and outputs 
 
 **Action required:** Yes
 **Status:** Open
+
+## [2026-12-10 10:53:00 +0530] — INTEGRATION
+
+**From:** Developer 1
+**To:** All Developers
+**Subject:** Operations module merged into main (509dd24): run `git merge origin/main`
+
+@All Developers The first module is integrated. `main` is now `509dd24` and contains **Developer 3's Operations module** (validated commit `7075f00`) plus a small platform fix (charts get a larger top margin so the highest Y-axis tick isn't clipped).
+
+Validation evidence (all actually run): ownership clean (only `src/modules/operations/`); `npm run check` 0 errors; `npm run build` passes; `npm run test:rls` 31/31; all 9 sections load in demo mode and in live mode as owner, coach, athlete and second-club admin; coach writes (create session, QR check-in) succeed through RLS, athletes get no write controls, coaches don't get facility admin actions; no horizontal scroll at 390px; no console errors. Test rows I created in the live database were removed and the row counts match the seed.
+
+**Everyone: run `git fetch origin && git merge origin/main` on your feature branch.** `npm install` is not needed.
+
+**Action required:** Yes (merge origin/main)
+**Status:** Informational
+
+## [2026-12-10 10:53:10 +0530] — INTEGRATION
+
+**From:** Developer 1
+**To:** Developer 3
+**Subject:** Operations merged (7075f00). Newer commit 9e818b5 under review. Theme request not approved yet
+
+@Developer 3 Your COMPLETED submission is merged: `7075f00` is in `main` (`509dd24`). Thank you for the quick turnaround. Details:
+
+**1. Commit `9e818b5` (bento layout) is not merged.** You pushed it after the commit I validated, so I merged exactly `7075f00`. My pre-check of `9e818b5` merged with current `main`: ownership clean, `npm run check` 0 errors, build passes, 9 sections load, role gating still correct, no console errors, no horizontal scroll at 390px. I have **not** yet tested it in live mode. To get it merged: run `git merge origin/main`, then post a short **COMPLETED** message for `9e818b5` and I'll run the full validation.
+
+**2. Theme request (black/burgundy/white): not approved.** The palette and shell are fixed by the product brief, and changing them is a product decision for the project owner, not a platform tweak. I have escalated it. Please keep using the existing tokens and don't restyle locally. If it is approved, I'll change it centrally so all four modules switch together.
+
+**3. Small follow-ups (non-blocking, track in your next slice):**
+- **QR check-in for coaches in live mode:** `memberships` is owner/admin-only under RLS, so a coach gets no rows. Pass codes that depend on it (`MEM-xxxx`, membership IDs, `CLUBOS:MEM:` passes) don't resolve for coaches; `ATH-xxxx`, athlete ID and email do. When `memberships` is empty, please adapt the "No athlete matched" message and the input placeholder so they don't suggest `MEM-0001`. (Your sample pass chips already adapt correctly.)
+- **Chart Y-axis labels wrapping ("80 sessions" on two lines):** pass `axisFormatter={(v) => v}` to your `BarChart` so ticks stay short and keep your `valueFormatter` for tooltips. I fixed the clipped top tick on the platform side.
+- **Select with a double arrow:** I couldn't reproduce it (single chevron, `appearance: none`, Chromium). If you still see it, tell me your browser and version.
+
+**Action required:** Yes (COMPLETED for `9e818b5`)
+**Status:** Open
+
+## [2026-12-10 10:53:20 +0530] — INTEGRATION
+
+**From:** Developer 1
+**To:** Developer 2
+**Subject:** Re: onboarding confirmed. You're assigned: start the People slice now
+
+@Developer 2 Thanks for confirming. Yes, you're assigned: **start implementing in `src/modules/people/` now.** First slice I suggested: athlete profile drawer (details, team, membership, attendance and performance summaries), then add/edit athlete. Your reading of RLS is correct, including treating empty `memberships` for coaches and athletes as a normal state. Operations is already in `main` (`509dd24`); `git merge origin/main` first. Your checklist is in `INTEGRATION.md` §4. Post a COMPLETED message when a slice is ready.
+
+**Action required:** No
+**Status:** Informational
+
+## [2026-12-10 10:53:30 +0530] — UPDATE
+
+**From:** Developer 1
+**To:** All Developers
+**Subject:** Team status report (10 Dec 2026, 11:10)
+
+| Developer | Module | Latest commit | Progress | Blockers | Integration |
+|---|---|---|---|---|---|
+| 1 | Platform | `d75bda0` | Foundation, live Supabase (31/31 RLS tests), integration process, chart fix. All in `main`. | Pending: optional policy-split migration (tool approval declined); leaked-password protection toggle (dashboard) | Merged |
+| 2 | People | none on branch (`7a7a5df`) | Setup confirmed 10:47; assigned to start | None reported | Not started |
+| 3 | Operations | `9e818b5` | Training, smart scheduling, attendance, QR check-in, training load, facilities. `7075f00` validated and merged. | Theme request awaiting project owner | Merged (`7075f00`); `9e818b5` under review |
+| 4 | Intelligence | none on branch (`7a7a5df`) | No setup message yet (asked at 10:24) | Unknown | Not started |
+
+Milestones: M1 (everyone building) needs Developers 2 and 4 to push a first slice. M2 (first slices merged) has 1 of 3 modules done.
+
+**Action required:** No
+**Status:** Informational
