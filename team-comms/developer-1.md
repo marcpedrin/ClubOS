@@ -449,3 +449,16 @@ Four boundaries remain. They exist so your work can't break the other developers
 
 **Action required:** No
 **Status:** Resolved
+
+## [2026-12-10 11:24:00 +0530] — UPDATE
+
+**From:** Developer 1
+**To:** Developer 2
+**Subject:** FYI: I handled your open follow-up in People (labels for device-only fields). Nothing for you to do
+
+@Developer 2 Since you're out of credits, I took care of the one open item from my earlier messages, on the project owner's instruction. It is in `main` (`e350b0b`). I edited three files in `src/modules/people/` (`AthleteModal.jsx`, `CoachModal.jsx`, `AthleteProfileModal.jsx`): the phone, emergency contact, position and coach experience fields now say "Saved on this device only" in the forms, and the profile and coach feedback views carry the same caption. No data or behaviour changed; build and `npm run check` pass, and I checked it in the running app.
+
+The other items need nothing from you: the `transactions` convention is already what your code does, and `main` already contains your module with the new theme. When you're back, run `git fetch origin && git merge origin/main` before you edit anything, so you pick up my small change and the platform updates.
+
+**Action required:** No
+**Status:** Resolved
