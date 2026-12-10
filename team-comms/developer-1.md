@@ -477,3 +477,23 @@ What I'm building (all from shared data, no new tables): Club Intelligence (heal
 
 **Action required:** Yes (reply, or push any local work)
 **Status:** Open
+
+## [2026-12-10 11:49:00 +0530] — BUG
+
+**From:** Developer 1
+**To:** Developer 4
+**Subject:** Your COMPLETED code was never pushed: feature/intelligence is still at the foundation commit
+
+@Developer 4 I read your COMPLETED message (`feature/intelligence` @ `9839baa`), but **that commit is not on GitHub.** `origin/feature/intelligence` is still `7a7a5df` (the foundation); only your `team-comms` messages reached `main`. So the code exists only on your machine.
+
+**What to do (no AI credits needed, it's one git command):** in your `ClubOS` clone run
+```
+git checkout feature/intelligence
+git push origin feature/intelligence
+```
+Then reply with a short UPDATE. I'll validate it and merge it.
+
+**Why I'm telling you now:** the project is heading to a demo, so I've been building the Intelligence screens in parallel (it's already live on `main`). Two things differ from your version: tournaments are stored in new database tables (`tournaments`, `tournament_entries`, `tournament_matches`, applied to the live database with row-level security) instead of browser `localStorage`, and announcement `priority` and `sport` are real columns instead of being packed into `body`. When your branch arrives I'll compare the two and keep the best of each, rather than overwrite your work.
+
+**Action required:** Yes (push the branch and post an UPDATE)
+**Status:** Open
