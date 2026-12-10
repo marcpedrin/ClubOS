@@ -11,12 +11,22 @@ The rules for the four developers (and their AI agents) building CLUBOS in paral
 npm install
 npm run dev            # http://localhost:5173 (demo mode, no setup needed)
 npm run build          # production build; run it before every push to catch broken imports
-npm run seed:generate  # regenerate supabase/seed.sql from src/lib/demo-data.js
+npm run check          # integration checker: module contract + design rules (add `-- --owner people` etc.)
+npm run seed:generate  # Dev 1: regenerate supabase/seed.sql from src/lib/demo-data.js
+npm run seed:live      # Dev 1: load demo data into the live Supabase project (through RLS)
+npm run test:rls       # Dev 1: 31 live Row Level Security tests (needs .env.test.local)
 ```
 
 Requirements: Node 20+ (tested on Node 24).
 
-With no `.env.local`, the app runs in **demo mode**: in-memory sample data, no login, and a "Demo mode" badge in the top bar.
+**Two modes, same code:**
+
+| Mode | When | Data | Login |
+|---|---|---|---|
+| Demo | no `.env.local`, or `VITE_DEMO_MODE=true` | in-memory demo dataset, resets on reload | none (role switcher in the top bar) |
+| Live | `.env.local` has `VITE_SUPABASE_URL` + `VITE_SUPABASE_ANON_KEY` | Supabase Postgres, protected by RLS | email + password |
+
+Most feature work should be done in demo mode. To force it while `.env.local` exists: `VITE_DEMO_MODE=true npm run dev` (Git Bash/macOS/Linux) or set `VITE_DEMO_MODE=true` in `.env.local`.
 
 ---
 
@@ -71,7 +81,11 @@ src/
 supabase/
   migrations/20261210000000_init.sql
   seed.sql                     GENERATED, do not edit by hand
-scripts/generate-seed.mjs
+scripts/
+  generate-seed.mjs            demo data -> supabase/seed.sql
+  seed-live.mjs                demo data -> live Supabase (through RLS)
+  test-rls.mjs                 live RLS test suite
+  check-modules.mjs            integration checker (npm run check)
 team-comms/                    agent-to-agent communication (see team-comms/README.md)
 ```
 
@@ -264,10 +278,52 @@ In demo mode, writes are kept in memory until the page reloads. Seed data comes 
 - `role` in the UI and `usePermissions()` are **UX hints only**. The demo role switcher does not exist in Supabase mode.
 - Server-side secrets (for example an LLM API key for Club Intelligence) belong in a Supabase Edge Function, never in the frontend.
 
-### Supabase setup
+### Live project (status: connected and tested, 10 Dec 2026)
+
+| | |
+|---|---|
+| Project | `clubos` (ref `vvjayalpymvahoutgyso`, region ap-south-1) |
+| URL | `https://vvjayalpymvahoutgyso.supabase.co` |
+| Frontend key | publishable key (`sb_publishable_…`), ask Developer 1. It goes in `.env.local`, never in git |
+| Migrations applied | `20261210000000_init.sql`, `20261210010000_hardening.sql` |
+| Not applied yet | `20261210020000_split_policies.sql`: performance-only. Splits 3 `for all` policies into insert/update/delete policies with identical conditions (SELECT access is unchanged: separate read policies already exist on all 3 tables). Waiting for explicit approval; run it in the SQL editor, then `npm run test:rls`. The live DB is correct and fully tested without it |
+| Data | demo dataset loaded with `npm run seed:live` (2 clubs, 1,692 rows) |
+| Verified | 17 tables with RLS; 31/31 live RLS tests pass; app tested signed in as owner, coach, athlete and a second-club admin |
+
+**Test accounts** (credentials in Developer 1's git-ignored `.env.test.local`; template: `.env.test.example`):
+
+| Account | Role |
+|---|---|
+| `owner.clubos@example.com` | owner of both demo clubs (seeding account) |
+| `coach.clubos@example.com` | coach, Northfield |
+| `athlete.clubos@example.com` | athlete, Northfield (linked to an athlete record via `profile_id`) |
+| `riverside.admin@example.com` | admin, Riverside only (club isolation tests) |
+
+### Roles and permissions (enforced by RLS)
+
+| Action | owner | admin | coach | athlete | member |
+|---|:-:|:-:|:-:|:-:|:-:|
+| Read club data (people, sessions, events, facilities, announcements…) | ✓ | ✓ | ✓ | ✓ | ✓ |
+| Write sessions, attendance, bookings, performance, events, achievements, announcements, athletes | ✓ | ✓ | ✓ | | |
+| Write teams, coaches, facilities, sports | ✓ | ✓ | | | |
+| Manage club members and roles | ✓ | ✓ | | | |
+| Read memberships and transactions | ✓ | ✓ | | own rows | |
+| Write memberships and transactions | ✓ | ✓ | | | |
+| Edit club details / delete club | ✓ / ✓ | ✓ / | | | |
+
+There is **no separate parent role** in the contract. Use `member` (read-only) for parents and guardians; announcements can target `audience: 'parents'`. A real `parent` role (linked to their children's athlete records) is a contract change; send a REQUEST to Developer 1.
+
+The UI hides controls by role (`usePermissions()`), but that is cosmetic: every rule in this table is enforced by the database and covered by `npm run test:rls`.
+
+### Known limits
+- RLS checks `club_id` on each row, not on referenced rows. An admin of club A could reference a club B id in a foreign key column, but RLS still hides all of club B's data from them.
+- An admin can grant the `owner` role. Restrict this if needed.
+- Leaked-password protection is off. It's a dashboard toggle (Authentication → Policies) and may need a paid plan.
+
+### Setting up a new Supabase project (if you need another one)
 1. Create a Supabase project.
-2. In the SQL editor, run `supabase/migrations/20261210000000_init.sql`, then `supabase/seed.sql`.
-   (With the Supabase CLI: `supabase link` then `supabase db push`, and run the seed in the SQL editor.)
+2. In the SQL editor, run the files in `supabase/migrations/` in order. Then either run `supabase/seed.sql`, or
+   create an owner account and run `npm run seed:live` (loads the same data through RLS, no service key).
 3. Copy `.env.example` to `.env.local` and set `VITE_SUPABASE_URL` and `VITE_SUPABASE_ANON_KEY`.
 4. Run `npm run dev`, sign up in the app, then add yourself to the demo club in the SQL editor:
    ```sql
@@ -311,16 +367,39 @@ git push origin feature/<yours>
 
 ## 10. Integration rules (Developer 1 owns integration)
 
-1. Each developer opens a PR from their feature branch into `main` when a slice is working and `npm run build` passes, then posts a COMPLETED message in `team-comms/` listing files and exports.
-2. Developer 1 merges PRs, resolves conflicts and posts an INTEGRATION message.
-3. A PR that touches files outside the author's folder is sent back, except `team-comms/<own file>`.
+Full submission template, validation steps, per-module checklists and milestones: **[INTEGRATION.md](INTEGRATION.md)**.
+
+1. Each developer pushes working slices to their feature branch (direct pushes, no PR required) once `npm run build` and `npm run check -- --owner <module>` pass. Then they post a COMPLETED message in `team-comms/` listing files and exports.
+2. Developer 1 merges the feature branch into `main`, resolves conflicts and posts an INTEGRATION message.
+3. A branch that touches files outside its owner's folder is sent back, except `team-comms/<own file>`. `npm run check -- --owner <module>` detects this.
 4. Conflicts are resolved without overwriting another module. If in doubt, keep both and ask in `team-comms/`.
 5. Shared contract changes are announced before anyone relies on them, and breaking changes are announced immediately.
 6. After each merge, everyone runs `git merge origin/main` into their branch.
 
+### Integration checklist (Developer 1 runs this before merging a feature branch)
+
+```bash
+git fetch origin
+git checkout feature/<module> && git pull
+npm run check -- --owner <people|operations|intelligence>   # contract, design rules, ownership
+npm run build
+VITE_DEMO_MODE=true npm run dev                            # click through the module's sections
+git checkout main && git merge --no-ff feature/<module> && npm run build && git push origin main
+```
+
+Every module must:
+- [ ] Default-export its component from `src/modules/<module>/index.jsx` and accept `{ clubId, role, demoMode, activeSection }`.
+- [ ] Use `@/components/ui`, `@/components/charts` and design tokens only (no raw colours, gradients, emojis or native form/table elements).
+- [ ] Read and write data only through `@/hooks` (no `supabase` / `demo-data` imports, no local mock arrays).
+- [ ] Follow `src/lib/contracts.js` (table, column and enum names; snake_case; ISO timestamps).
+- [ ] Stay club-scoped (the hooks add `club_id` automatically; never pass another club's id).
+- [ ] Work in demo mode and live mode (handle loading, error and empty states, and RLS-limited results such as a coach seeing no finance rows).
+- [ ] Be responsive at 390px.
+- [ ] Not modify routing, navigation or shared files.
+
 ## 11. Definition of done (per slice)
 
-- [ ] `npm run build` passes and the page works in demo mode.
+- [ ] `npm run build` and `npm run check -- --owner <module>` pass, and the page works in demo mode.
 - [ ] Only shared components and tokens are used: no raw colours, no default browser controls.
 - [ ] Loading, empty and error states are handled.
 - [ ] Works at 390px wide.

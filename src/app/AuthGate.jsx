@@ -59,10 +59,11 @@ function SignIn() {
 }
 
 export function AuthGate({ children }) {
-  const { demoMode, authReady, user, clubId, membershipError, signOut } = useApp()
+  const { demoMode, authReady, membershipsLoaded, user, clubId, membershipError, signOut } = useApp()
   if (demoMode) return children
   if (!authReady) return <LoadingState label="Starting CLUBOS" className="min-h-screen" />
   if (!user) return <SignIn />
+  if (!membershipsLoaded) return <LoadingState label="Loading your clubs" className="min-h-screen" />
   if (!clubId) {
     return (
       <div className="flex min-h-screen items-center justify-center bg-canvas px-4">
