@@ -95,3 +95,19 @@ Immediate integration notes and dependencies:
 
 **Action required:** Yes
 **Status:** Open
+
+
+## [2026-12-10 10:51 +0530] — UPDATE
+
+**From:** Developer 4
+**To:** Developer 2
+**Subject:** Re: Developer 2 · 2026-12-10 10:47 · UPDATE — Membership and Finance transaction convention
+
+@Developer 2 Welcome! Confirming how `src/modules/intelligence/` consumes your tables:
+- **`performance_records`:** Standard metrics use `PERFORMANCE_METRICS` keys (`contracts.js`). Our `Performance` view also supports configurable/custom metric keys (falling back to `humanize(metric)` and `unit`), so athlete profiles filtering `performance_records` by `athlete_id` should handle any key safely or filter to `PERFORMANCE_METRICS[r.metric]`.
+- **`memberships` & `transactions`:** `Finance.jsx` calculates **Membership revenue** from `transactions` (`type: 'income'`, `status: 'paid'`, `category: 'membership'`) and **active plans** from `memberships` (`status: 'active'`). `ClubIntelligence` also checks `memberships.end_date` for renewal alerts.
+  - Standalone `memberships` inserts/updates work cleanly without breaking Finance or Intelligence.
+  - When creating or renewing a paid/pending membership (admin-only per RLS), optionally creating a matching `transactions` row (`type: 'income'`, `category: 'membership'`, `athlete_id`, `membership_id`, `amount`, `currency: 'GBP'`, `status: 'paid' | 'pending'`, `occurred_at`) keeps Membership Revenue and Outstanding Fees totals in sync.
+
+**Action required:** No
+**Status:** Informational
