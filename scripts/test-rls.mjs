@@ -14,7 +14,7 @@ import { buildDemoData, demoId } from '../src/lib/demo-data.js'
 import { client, loadEnv, requireEnv } from './_env.mjs'
 
 loadEnv()
-const ROLES = ['OWNER', 'COACH', 'ATHLETE', 'RIVERSIDE_ADMIN']
+const ROLES = ['OWNER', 'COACH', 'ATHLETE', 'RIVERSIDE_ADMIN', 'MEMBER']
 requireEnv('VITE_SUPABASE_URL', 'VITE_SUPABASE_ANON_KEY', ...ROLES.flatMap((r) => [`TEST_${r}_EMAIL`, `TEST_${r}_PASSWORD`]))
 
 const NORTHFIELD = demoId('clubs', 1)
@@ -147,6 +147,30 @@ console.log('\nTournaments (new tables)')
   check('athlete cannot create a tournament', await blocked(athlete.from('tournaments').insert(draft).select()))
   check('riverside admin cannot create one in Northfield', await blocked(rivAdmin.from('tournaments').insert(draft).select()))
   check('coach cannot write tournament matches into Riverside', await blocked(coach.from('tournament_matches').insert({ club_id: RIVERSIDE, tournament_id: demo.tournaments.find((t) => t.club_id === RIVERSIDE).id, round: 1, position: 0 }).select()))
+}
+
+console.log('\nAthlete contacts and coach notes (private)')
+{
+  const nContacts = demo.athlete_contacts.filter((c) => c.club_id === NORTHFIELD).length
+  const nNotes = demo.athlete_notes.filter((n) => n.club_id === NORTHFIELD).length
+  check(`coach reads all contact details (${nContacts})`, (await rows(coach, 'athlete_contacts')).length === nContacts)
+  check(`coach reads all coach notes (${nNotes})`, (await rows(coach, 'athlete_notes')).length === nNotes)
+  const ownContacts = await rows(athlete, 'athlete_contacts')
+  check('athlete reads only their own contact row', ownContacts.length === 1 && ownContacts[0].athlete_id === LINKED_ATHLETE.id, `${ownContacts.length} rows`)
+  const member = await sign('MEMBER')
+  check('member reads no contact details', (await rows(member, 'athlete_contacts')).length === 0)
+  check('member reads no coach notes', (await rows(member, 'athlete_notes')).length === 0)
+  check('anonymous reads no contact details', (await rows(anon, 'athlete_contacts')).length === 0)
+  check('riverside admin reads only Riverside contacts', (await rows(rivAdmin, 'athlete_contacts')).every((c) => c.club_id === RIVERSIDE))
+  check('athlete cannot add a contact row', await blocked(athlete.from('athlete_contacts').insert({ club_id: NORTHFIELD, athlete_id: demo.athletes[1].id, phone: 'x' }).select()))
+  check('athlete cannot write a coach note', await blocked(athlete.from('athlete_notes').insert({ club_id: NORTHFIELD, athlete_id: LINKED_ATHLETE.id, body: 'x' }).select()))
+  const note = await coach.from('athlete_notes').insert({ club_id: NORTHFIELD, athlete_id: LINKED_ATHLETE.id, author_name: 'RLS test', body: 'rls test note' }).select()
+  check('coach can write a note', !note.error && note.data?.length === 1, note.error?.message)
+  if (note.data?.[0]) {
+    check('the athlete can read that note about themselves', (await rows(athlete, 'athlete_notes', (q) => q.eq('id', note.data[0].id))).length === 1)
+    await coach.from('athlete_notes').delete().eq('id', note.data[0].id)
+  }
+  
 }
 
 console.log(`\n${passed} passed, ${failed} failed`)

@@ -31,7 +31,7 @@ const TABLE_CODES = {
   clubs: 1, sports: 2, teams: 3, athletes: 4, coaches: 5, memberships: 6, facilities: 7,
   training_sessions: 8, attendance: 9, bookings: 10, performance_records: 11, events: 12,
   achievements: 13, transactions: 14, announcements: 15, profiles: 16, club_members: 17,
-  tournaments: 18, tournament_entries: 19, tournament_matches: 20,
+  tournaments: 18, tournament_entries: 19, tournament_matches: 20, athlete_contacts: 21, athlete_notes: 22,
 }
 export function demoId(table, n) {
   return `${String(TABLE_CODES[table]).padStart(8, '0')}-0000-4000-8000-${String(n).padStart(12, '0')}`
@@ -210,7 +210,7 @@ export function buildDemoData(now = new Date()) {
     clubs: [], profiles: [], club_members: [], sports: [], teams: [], athletes: [], coaches: [],
     memberships: [], facilities: [], training_sessions: [], attendance: [], bookings: [],
     performance_records: [], events: [], achievements: [], transactions: [], announcements: [],
-    tournaments: [], tournament_entries: [], tournament_matches: [],
+    tournaments: [], tournament_entries: [], tournament_matches: [], athlete_contacts: [], athlete_notes: [],
   }
   const counters = {}
   const nextId = (table) => demoId(table, (counters[table] = (counters[table] || 0) + 1))
@@ -664,6 +664,49 @@ export function buildDemoData(now = new Date()) {
       }
     }
   }
+
+  // contact details, positions, coach profiles and coach notes (deterministic, no PRNG, appended last)
+  const POSITIONS = {
+    football: ['Goalkeeper', 'Defender', 'Midfielder', 'Striker'],
+    cricket: ['Opening batter', 'Spin bowler', 'Wicketkeeper', 'All-rounder'],
+    basketball: ['Point guard', 'Shooting guard', 'Forward', 'Centre'],
+    swimming: ['Freestyle', 'Backstroke', 'Butterfly', 'Medley'],
+    athletics: ['100m sprinter', '200m sprinter', 'Hurdles', 'Relay'],
+    badminton: ['Singles', 'Doubles', 'Mixed doubles'],
+    tennis: ['Singles', 'Doubles'],
+  }
+  const EXPERIENCE = [
+    'UEFA B licence, 8 years coaching',
+    'ECB Level 3, former county player',
+    'Level 2 coaching award, 5 years',
+    'Former national squad athlete, 10 years',
+    'BWF Level 2, 6 years',
+    'LTA Level 4, 9 years',
+  ]
+  const perSport = {}
+  db.athletes.forEach((a, i) => {
+    const n = (perSport[a.sport] = (perSport[a.sport] ?? -1) + 1)
+    a.position = POSITIONS[a.sport][n % POSITIONS[a.sport].length]
+    const last = a.full_name.split(' ').slice(-1)[0]
+    db.athlete_contacts.push({
+      id: nextId('athlete_contacts'), club_id: a.club_id, athlete_id: a.id,
+      phone: `+44 7700 ${900000 + i * 137}`,
+      emergency_contact: `${FIRST_NAMES[(i * 5 + 3) % FIRST_NAMES.length]} ${last} (parent), +44 7700 ${800000 + i * 211}`,
+      created_at: a.created_at,
+    })
+    if (i % 4 === 0) {
+      const team = db.teams.find((t) => t.id === a.team_id)
+      const coach = db.coaches.find((c) => c.id === team?.head_coach_id)
+      db.athlete_notes.push({
+        id: nextId('athlete_notes'), club_id: a.club_id, athlete_id: a.id, author_name: coach?.full_name ?? 'Club coach',
+        body: COACH_FEEDBACK[i % COACH_FEEDBACK.length], created_at: iso(at(-((i % 10) + 1), 17)),
+      })
+    }
+  })
+  db.coaches.forEach((c, i) => {
+    c.phone = `+44 7700 ${700000 + i * 53}`
+    c.experience = EXPERIENCE[i % EXPERIENCE.length]
+  })
 
   return db
 }

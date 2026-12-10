@@ -1,6 +1,5 @@
 import { PERFORMANCE_METRICS, SPORTS } from '@/lib/contracts'
 
-const META_STORAGE_PREFIX = 'clubos:people:meta:'
 
 /**
  * Format a short pass code matching Operations' QrCheckInModal convention (MEM-XXXX / ATH-XXXX).
@@ -203,59 +202,3 @@ export const MEMBERSHIP_PLANS = Object.freeze([
   { plan: 'Mini Monthly', price: 25, months: 1 },
   { plan: 'Annual Club Pass', price: 540, months: 12 },
 ])
-
-/**
- * Module-local browser persistence for extended profile fields not yet in shared DB SCHEMA
- * (phone, emergency_contact, position, coach_feedback, coach experience).
- * Keeps Supabase writes strictly compliant with SCHEMA.
- */
-export function readPeopleMeta(clubId) {
-  if (!clubId || typeof window === 'undefined') return { athletes: {}, coaches: {} }
-  try {
-    const raw = window.localStorage.getItem(`${META_STORAGE_PREFIX}${clubId}`)
-    if (!raw) return { athletes: {}, coaches: {} }
-    const parsed = JSON.parse(raw)
-    return {
-      athletes: parsed?.athletes || {},
-      coaches: parsed?.coaches || {},
-    }
-  } catch {
-    return { athletes: {}, coaches: {} }
-  }
-}
-
-export function saveAthleteMeta(clubId, athleteId, patch) {
-  if (!clubId || !athleteId || typeof window === 'undefined') return
-  const current = readPeopleMeta(clubId)
-  const next = {
-    ...current,
-    athletes: {
-      ...current.athletes,
-      [athleteId]: { ...(current.athletes[athleteId] || {}), ...patch },
-    },
-  }
-  try {
-    window.localStorage.setItem(`${META_STORAGE_PREFIX}${clubId}`, JSON.stringify(next))
-  } catch {
-    // Ignore storage quota errors
-  }
-  return next
-}
-
-export function saveCoachMeta(clubId, coachId, patch) {
-  if (!clubId || !coachId || typeof window === 'undefined') return
-  const current = readPeopleMeta(clubId)
-  const next = {
-    ...current,
-    coaches: {
-      ...current.coaches,
-      [coachId]: { ...(current.coaches[coachId] || {}), ...patch },
-    },
-  }
-  try {
-    window.localStorage.setItem(`${META_STORAGE_PREFIX}${clubId}`, JSON.stringify(next))
-  } catch {
-    // Ignore storage quota errors
-  }
-  return next
-}

@@ -39,6 +39,8 @@ export const TABLES = Object.freeze({
   tournaments: 'tournaments',
   tournament_entries: 'tournament_entries',
   tournament_matches: 'tournament_matches',
+  athlete_contacts: 'athlete_contacts',
+  athlete_notes: 'athlete_notes',
 })
 
 /** Columns per table, matching the SQL migration. Used by the seed generator to validate demo data. */
@@ -50,9 +52,9 @@ export const SCHEMA = Object.freeze({
   teams: ['id', 'club_id', 'name', 'sport', 'age_group', 'head_coach_id', 'created_at'],
   athletes: [
     'id', 'club_id', 'profile_id', 'full_name', 'email', 'sport', 'team_id', 'skill_level',
-    'membership_status', 'avatar_url', 'date_of_birth', 'joined_at', 'created_at',
+    'membership_status', 'avatar_url', 'position', 'date_of_birth', 'joined_at', 'created_at',
   ],
-  coaches: ['id', 'club_id', 'profile_id', 'full_name', 'email', 'sport', 'specialization', 'avatar_url', 'created_at'],
+  coaches: ['id', 'club_id', 'profile_id', 'full_name', 'email', 'phone', 'sport', 'specialization', 'experience', 'avatar_url', 'created_at'],
   memberships: ['id', 'club_id', 'athlete_id', 'plan', 'status', 'price', 'currency', 'start_date', 'end_date', 'created_at'],
   facilities: ['id', 'club_id', 'name', 'type', 'sport', 'capacity', 'hourly_rate', 'status', 'created_at'],
   training_sessions: [
@@ -81,6 +83,10 @@ export const SCHEMA = Object.freeze({
     'id', 'club_id', 'tournament_id', 'round', 'position', 'entry_a_id', 'entry_b_id', 'score_a', 'score_b',
     'winner_entry_id', 'status', 'scheduled_at', 'created_at',
   ],
+  // Sensitive athlete contact details: readable by staff and by the athlete themselves only.
+  athlete_contacts: ['id', 'club_id', 'athlete_id', 'phone', 'emergency_contact', 'created_at'],
+  // Coach feedback notes: readable by staff and by the athlete themselves only.
+  athlete_notes: ['id', 'club_id', 'athlete_id', 'author_name', 'body', 'created_at'],
 })
 
 // ---------------------------------------------------------------- enums

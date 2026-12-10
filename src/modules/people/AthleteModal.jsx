@@ -193,14 +193,12 @@ export default function AthleteModal({
         <div className="grid gap-4 sm:grid-cols-2">
           <Input
             label="Phone"
-            hint="Saved on this device only"
             placeholder="+44 7700 900123"
             value={form.phone}
             onChange={(e) => setField('phone', e.target.value)}
           />
           <Input
             label="Emergency contact"
-            hint="Saved on this device only"
             placeholder="Name & phone number"
             value={form.emergency_contact}
             onChange={(e) => setField('emergency_contact', e.target.value)}
@@ -223,7 +221,6 @@ export default function AthleteModal({
           />
           <Input
             label="Position / role"
-            hint="Saved on this device only"
             placeholder="e.g. Striker, Sprinter"
             value={form.position}
             onChange={(e) => setField('position', e.target.value)}

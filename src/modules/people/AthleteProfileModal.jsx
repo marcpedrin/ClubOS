@@ -207,12 +207,11 @@ export default function AthleteProfileModal({
         <div className="space-y-6">
           {/* Personal details */}
           <div>
-            <h3 className="mb-1 text-sm font-semibold text-fg">Personal details</h3>
-            <p className="mb-3 text-xs text-subtle">Phone and emergency contact are saved on this device only.</p>
+            <h3 className="mb-3 text-sm font-semibold text-fg">Personal details</h3>
             <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
               <DetailItem label="Full name" value={athlete.full_name} />
               <DetailItem label="Email" value={athlete.email || '—'} />
-              <DetailItem label="Phone" value={athleteMeta.phone || 'Not on file'} />
+              <DetailItem label="Phone" value={athleteMeta.phone || (isStaff ? 'Not on file' : 'Restricted to staff')} />
               <DetailItem
                 label="Date of birth"
                 value={
@@ -223,15 +222,14 @@ export default function AthleteProfileModal({
               />
               <DetailItem
                 label="Emergency contact"
-                value={athleteMeta.emergency_contact || 'Not on file'}
+                value={athleteMeta.emergency_contact || (isStaff ? 'Not on file' : 'Restricted to staff')}
               />
             </div>
           </div>
 
           {/* Sporting details */}
           <div>
-            <h3 className="mb-1 text-sm font-semibold text-fg">Sporting details</h3>
-            <p className="mb-3 text-xs text-subtle">Position is saved on this device only.</p>
+            <h3 className="mb-3 text-sm font-semibold text-fg">Sporting details</h3>
             <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
               <DetailItem label="Sport" value={humanize(athlete.sport)} />
               <DetailItem
@@ -403,7 +401,7 @@ export default function AthleteProfileModal({
               )}
             </Card>
 
-            <Card title="Coach feedback" description="Observations from training and testing. Saved on this device only.">
+            <Card title="Coach feedback" description="Observations from training and testing">
               <div className="space-y-3">
                 {isStaff && (
                   <form onSubmit={handleSaveFeedback} className="space-y-2">

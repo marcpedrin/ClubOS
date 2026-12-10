@@ -14,6 +14,7 @@ import { SCHEMA } from '../src/lib/contracts.js'
 const ORDER = [
   'clubs', 'sports', 'coaches', 'teams', 'athletes', 'memberships', 'facilities', 'training_sessions',
   'tournaments', 'tournament_entries', 'tournament_matches',
+  'athlete_contacts', 'athlete_notes',
   'attendance', 'bookings', 'performance_records', 'events', 'achievements', 'transactions', 'announcements',
 ]
 

@@ -56,14 +56,11 @@ import {
   getClubSports,
   indexLatestMembershipByAthlete,
   indexLatestMembershipTransactions,
-  readPeopleMeta,
-  saveAthleteMeta,
-  saveCoachMeta,
   todayDateString,
 } from './peopleUtils'
 
 export default function PeopleModule({ clubId: propClubId }) {
-  const { club, clubId: ctxClubId } = useApp()
+  const { club, clubId: ctxClubId, user } = useApp()
   const activeClubId = propClubId || ctxClubId
   const { isAdmin, isStaff } = usePermissions()
 
@@ -73,7 +70,6 @@ export default function PeopleModule({ clubId: propClubId }) {
   const [teamFilter, setTeamFilter] = useState('')
   const [statusFilter, setStatusFilter] = useState('')
   const [actionError, setActionError] = useState('')
-  const [peopleMeta, setPeopleMeta] = useState(() => readPeopleMeta(activeClubId))
 
   // Modal states
   const [profileAthleteId, setProfileAthleteId] = useState(null)
@@ -88,7 +84,6 @@ export default function PeopleModule({ clubId: propClubId }) {
   })
 
   useEffect(() => {
-    setPeopleMeta(readPeopleMeta(activeClubId))
     setProfileAthleteId(null)
     setProfileCoachId(null)
     setSportFilter('')
@@ -111,6 +106,9 @@ export default function PeopleModule({ clubId: propClubId }) {
     ascending: false,
   })
   const sessions = useCollection('training_sessions', { orderBy: 'start_time', ascending: false })
+  // sensitive contact details and coach notes: staff, or the athlete themselves, under row-level security
+  const contacts = useCollection('athlete_contacts')
+  const notes = useCollection('athlete_notes', { orderBy: 'created_at', ascending: false })
 
   // Mutations
   const athleteActions = useDataActions('athletes')
@@ -118,6 +116,8 @@ export default function PeopleModule({ clubId: propClubId }) {
   const teamActions = useDataActions('teams')
   const membershipActions = useDataActions('memberships')
   const transactionActions = useDataActions('transactions')
+  const contactActions = useDataActions('athlete_contacts')
+  const noteActions = useDataActions('athlete_notes')
 
   const clubSports = useMemo(() => getClubSports(club), [club])
 
@@ -191,14 +191,33 @@ export default function PeopleModule({ clubId: propClubId }) {
   const hasActiveFilters = Boolean(query || sportFilter || teamFilter || statusFilter)
 
   // Handlers
+  const contactByAthlete = useMemo(() => Object.fromEntries(contacts.data.map((c) => [c.athlete_id, c])), [contacts.data])
+
+  /** Everything the profile and forms need beyond the athlete row: position, contact details and notes. */
+  const athleteMetaFor = (athlete) => {
+    if (!athlete) return {}
+    const contact = contactByAthlete[athlete.id]
+    return {
+      phone: contact?.phone ?? '',
+      emergency_contact: contact?.emergency_contact ?? '',
+      position: athlete.position ?? '',
+      coach_feedback: notes.data
+        .filter((n) => n.athlete_id === athlete.id)
+        .map((n) => ({ id: n.id, text: n.body, at: n.created_at, source: n.author_name ? `Coach feedback, ${n.author_name}` : 'Coach feedback' })),
+    }
+  }
+
   const handleSaveAthlete = async (payload, meta) => {
     setActionError('')
+    const row = { ...payload, position: meta.position || null }
     const saved = athleteModalState.athlete?.id
-      ? await athleteActions.update(athleteModalState.athlete.id, payload)
-      : await athleteActions.create(payload)
-    if (saved?.id) {
-      const next = saveAthleteMeta(activeClubId, saved.id, meta)
-      if (next) setPeopleMeta(next)
+      ? await athleteActions.update(athleteModalState.athlete.id, row)
+      : await athleteActions.create(row)
+    if (saved?.id && isStaff) {
+      const details = { phone: meta.phone || null, emergency_contact: meta.emergency_contact || null }
+      const existing = contactByAthlete[saved.id]
+      if (existing) await contactActions.update(existing.id, details)
+      else if (details.phone || details.emergency_contact) await contactActions.create({ athlete_id: saved.id, ...details })
     }
   }
 
@@ -208,29 +227,20 @@ export default function PeopleModule({ clubId: propClubId }) {
     if (profileAthleteId === id) setProfileAthleteId(null)
   }
 
-  const handleAddFeedback = (athleteId, text) => {
-    const existing = peopleMeta.athletes?.[athleteId]?.coach_feedback || []
-    const nextEntry = {
-      id: `note-${Date.now()}`,
-      text,
-      at: new Date().toISOString(),
-      source: 'Coach feedback',
+  const handleAddFeedback = async (athleteId, text) => {
+    setActionError('')
+    try {
+      await noteActions.create({ athlete_id: athleteId, author_name: user?.full_name ?? null, body: text })
+    } catch (err) {
+      setActionError(err?.message || 'Could not save the note.')
     }
-    const next = saveAthleteMeta(activeClubId, athleteId, {
-      coach_feedback: [nextEntry, ...existing],
-    })
-    if (next) setPeopleMeta(next)
   }
 
   const handleSaveCoach = async (payload, meta) => {
     setActionError('')
-    const saved = coachModalState.coach?.id
-      ? await coachActions.update(coachModalState.coach.id, payload)
-      : await coachActions.create(payload)
-    if (saved?.id) {
-      const next = saveCoachMeta(activeClubId, saved.id, meta)
-      if (next) setPeopleMeta(next)
-    }
+    const row = { ...payload, phone: meta.phone || null, experience: meta.experience || null }
+    if (coachModalState.coach?.id) await coachActions.update(coachModalState.coach.id, row)
+    else await coachActions.create(row)
   }
 
   const handleDeleteCoach = async (id) => {
@@ -608,7 +618,7 @@ export default function PeopleModule({ clubId: propClubId }) {
           teams={teamRows}
           sessions={sessions.data}
           sports={clubSports}
-          coachesMeta={peopleMeta.coaches}
+          coachesMeta={coachesById}
           isAdmin={isAdmin}
           onViewCoach={(c) => setProfileCoachId(c.id)}
           onEditCoach={(c) => setCoachModalState({ open: true, coach: c })}
@@ -656,7 +666,7 @@ export default function PeopleModule({ clubId: propClubId }) {
         open={Boolean(profileAthlete)}
         onClose={() => setProfileAthleteId(null)}
         athlete={profileAthlete}
-        athleteMeta={profileAthlete ? peopleMeta.athletes?.[profileAthlete.id] || {} : {}}
+        athleteMeta={athleteMetaFor(profileAthlete)}
         team={profileAthlete?.team_id ? teamsById[profileAthlete.team_id] : null}
         headCoach={
           profileAthlete?.team_id && teamsById[profileAthlete.team_id]?.head_coach_id
@@ -686,9 +696,7 @@ export default function PeopleModule({ clubId: propClubId }) {
         open={athleteModalState.open}
         onClose={() => setAthleteModalState({ open: false, athlete: null })}
         athlete={athleteModalState.athlete}
-        initialMeta={
-          athleteModalState.athlete ? peopleMeta.athletes?.[athleteModalState.athlete.id] || {} : {}
-        }
+        initialMeta={athleteMetaFor(athleteModalState.athlete)}
         sports={clubSports}
         teams={teamRows}
         saving={athleteActions.saving}
@@ -701,7 +709,7 @@ export default function PeopleModule({ clubId: propClubId }) {
         open={Boolean(profileCoach)}
         onClose={() => setProfileCoachId(null)}
         coach={profileCoach}
-        coachMeta={profileCoach ? peopleMeta.coaches?.[profileCoach.id] || {} : {}}
+        coachMeta={profileCoach || {}}
         assignedTeams={
           profileCoach ? teamRows.filter((t) => t.head_coach_id === profileCoach.id) : []
         }
@@ -716,9 +724,7 @@ export default function PeopleModule({ clubId: propClubId }) {
         open={coachModalState.open}
         onClose={() => setCoachModalState({ open: false, coach: null })}
         coach={coachModalState.coach}
-        initialMeta={
-          coachModalState.coach ? peopleMeta.coaches?.[coachModalState.coach.id] || {} : {}
-        }
+        initialMeta={coachModalState.coach || {}}
         sports={clubSports}
         saving={coachActions.saving}
         onSave={handleSaveCoach}
