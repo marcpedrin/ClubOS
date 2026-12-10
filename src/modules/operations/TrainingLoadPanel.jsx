@@ -195,6 +195,7 @@ export default function TrainingLoadPanel({
           data={load.weeklyTrend}
           xKey="week"
           series={[{ key: 'attended', name: 'Sessions attended', color: colors.info }]}
+          axisFormatter={(v) => v}
           valueFormatter={(v) => `${v} sessions`}
         />
       </Card>
