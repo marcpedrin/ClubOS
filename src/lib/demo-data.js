@@ -12,6 +12,7 @@
  * Need more demo records? Ask Developer 1, or open a PR against this file only.
  */
 import { PERFORMANCE_METRICS } from './contracts.js'
+import { applyResult, generateBracket } from './bracket.js'
 
 // ---------------------------------------------------------------- deterministic helpers
 function mulberry32(seed) {
@@ -30,6 +31,7 @@ const TABLE_CODES = {
   clubs: 1, sports: 2, teams: 3, athletes: 4, coaches: 5, memberships: 6, facilities: 7,
   training_sessions: 8, attendance: 9, bookings: 10, performance_records: 11, events: 12,
   achievements: 13, transactions: 14, announcements: 15, profiles: 16, club_members: 17,
+  tournaments: 18, tournament_entries: 19, tournament_matches: 20,
 }
 export function demoId(table, n) {
   return `${String(TABLE_CODES[table]).padStart(8, '0')}-0000-4000-8000-${String(n).padStart(12, '0')}`
@@ -144,6 +146,26 @@ const METRIC_BASELINES = {
   serve_speed: [152, 1.2, 3],
 }
 
+/** Match and season metrics: [starting mean, weekly trend, noise]. Generated with a separate PRNG. */
+const EXTRA_BASELINES = {
+  goals: [1.0, 0.05, 0.9],
+  assists: [0.8, 0.04, 0.8],
+  matches_played: [1.4, 0, 0.7],
+  runs: [32, 1.5, 15],
+  wickets: [1.2, 0.05, 1.0],
+  batting_average: [28, 0.8, 2.5],
+  match_wins: [2, 0.1, 1.0],
+  smash_accuracy: [62, 0.6, 3],
+}
+const COACH_FEEDBACK = [
+  'Excellent movement and decision making this week.',
+  'Good intensity. Focus on finishing under pressure.',
+  'Consistent attendance is showing in the results.',
+  'Technique has improved. Keep working on weaker side.',
+  'Strong leadership in training. Ready for more responsibility.',
+  'Needs more rest between sessions; monitor workload.',
+]
+
 const PLANS = {
   Senior: ['Senior Monthly', 55],
   Open: ['Performance Monthly', 85],
@@ -188,6 +210,7 @@ export function buildDemoData(now = new Date()) {
     clubs: [], profiles: [], club_members: [], sports: [], teams: [], athletes: [], coaches: [],
     memberships: [], facilities: [], training_sessions: [], attendance: [], bookings: [],
     performance_records: [], events: [], achievements: [], transactions: [], announcements: [],
+    tournaments: [], tournament_entries: [], tournament_matches: [],
   }
   const counters = {}
   const nextId = (table) => demoId(table, (counters[table] = (counters[table] || 0) + 1))
@@ -344,7 +367,7 @@ export function buildDemoData(now = new Date()) {
   for (const meta of teamMeta) {
     for (const athlete of meta.roster) {
       const talent = { beginner: -1, intermediate: 0, advanced: 1, elite: 2 }[athlete.skill_level]
-      for (const metric of METRICS_BY_SPORT[athlete.sport] || []) {
+      for (const metric of (METRICS_BY_SPORT[athlete.sport] || []).filter((m) => METRIC_BASELINES[m])) {
         const [base, weekly, noise] = METRIC_BASELINES[metric]
         const { unit, better } = PERFORMANCE_METRICS[metric]
         const talentShift = talent * Math.abs(weekly) * 6 * (better === 'lower' ? -1 : 1)
@@ -364,6 +387,35 @@ export function buildDemoData(now = new Date()) {
             created_at: iso(at(-week * 7 - 1, 10)),
           })
         }
+      }
+    }
+  }
+
+  // extra match/season metrics, with coach feedback notes (separate PRNG: the rows above are unchanged)
+  {
+    const rand2 = mulberry32(777001)
+    const between2 = (min, max) => min + rand2() * (max - min)
+    let athleteCounter = 0
+    for (const meta of teamMeta) {
+      for (const athlete of meta.roster) {
+        athleteCounter += 1
+        const talent = { beginner: -1, intermediate: 0, advanced: 1, elite: 2 }[athlete.skill_level]
+        const extra = Object.keys(EXTRA_BASELINES).filter((m) => PERFORMANCE_METRICS[m].sport === athlete.sport)
+        extra.forEach((metric, metricIdx) => {
+          const [base, weekly, noise] = EXTRA_BASELINES[metric]
+          const def = PERFORMANCE_METRICS[metric]
+          for (let week = 7; week >= 0; week--) {
+            let value = base + talent * Math.abs(weekly) * 6 + weekly * (7 - week) + between2(-noise, noise)
+            value = Math.max(0, value)
+            if (def.unit === '%') value = Math.min(99, value)
+            value = def.integer ? Math.round(value) : Math.round(value * 10) / 10
+            const note = week === 0 && metricIdx === 0 && athleteCounter % 3 === 0 ? COACH_FEEDBACK[athleteCounter % COACH_FEEDBACK.length] : null
+            db.performance_records.push({
+              id: nextId('performance_records'), club_id: athlete.club_id, athlete_id: athlete.id, metric, value, unit: def.unit,
+              recorded_at: iso(at(-week * 7 - 1, 10)), notes: note, created_at: iso(at(-week * 7 - 1, 10)),
+            })
+          }
+        })
       }
     }
   }
@@ -414,19 +466,28 @@ export function buildDemoData(now = new Date()) {
   // achievements
   const rosterOf = (teamName) => teamMeta.find((m) => m.team.name === teamName).roster
   const ACHIEVEMENTS = [
-    ['Sprint Group', 0, 'Northern Indoor Athletics Open', 'Gold, 60m', 'Personal best of 6.94s in the final.', -9],
-    ['Sprint Group', 1, 'Northern Indoor Athletics Open', 'Silver, 200m', 'Second place in a photo finish.', -9],
-    ['Sprint Group', 2, 'Northern Indoor Athletics Open', 'Bronze, 60m hurdles', 'First senior medal.', -9],
-    ['First XI', 0, 'First XI vs Hallam Town FC', 'Player of the Match', 'Two goals and an assist.', -12],
-    ['U18 Basketball', 1, 'U18 Basketball vs Westgate Wolves', 'Top scorer', '24 points, 7 rebounds.', -3],
-    ['Swim Squad A', 0, null, 'County qualifying time', '100m freestyle under the county standard.', -20],
-    ['Badminton Squad', 0, 'Junior Badminton League, Round 3', 'Unbeaten in singles', 'Won both singles rubbers.', -4],
+    ['Sprint Group', 0, 'Northern Indoor Athletics Open', 'Gold, 60m', 'Personal best of 6.94s in the final.', -9, 'medal'],
+    ['Sprint Group', 1, 'Northern Indoor Athletics Open', 'Silver, 200m', 'Second place in a photo finish.', -9, 'medal'],
+    ['Sprint Group', 2, 'Northern Indoor Athletics Open', 'Bronze, 60m hurdles', 'First senior medal.', -9, 'medal'],
+    ['First XI', 0, 'First XI vs Hallam Town FC', 'Player of the Match', 'Two goals and an assist.', -12, 'coach_award'],
+    ['U18 Basketball', 1, 'U18 Basketball vs Westgate Wolves', 'Top scorer', '24 points, 7 rebounds.', -3, 'coach_award'],
+    ['Swim Squad A', 0, null, 'County qualifying time', '100m freestyle under the county standard.', -20, 'record'],
+    ['Badminton Squad', 0, 'Junior Badminton League, Round 3', 'Unbeaten in singles', 'Won both singles rubbers.', -4, 'certificate'],
+    ['Swim Squad A', 1, null, 'Personal best, 100m freestyle', 'Dropped 1.2 seconds in a month.', -6, 'record'],
+    ['Sprint Group', 3, null, 'Season best, 100m', '11.3s, a club record for the age group.', -11, 'record'],
+    ['Senior Cricket XI', 0, null, 'Best bowling figures', '4 wickets for 21 runs.', -15, 'record'],
+    ['Badminton Performance', 1, null, 'Club doubles champion', 'Won the autumn doubles title.', -30, 'medal'],
+    ['Junior Tennis', 0, null, 'Most improved player', 'Awarded by the head coach for the autumn term.', -25, 'coach_award'],
+    ['U16 Football', 2, null, "Coach's player of the month", 'Consistent attendance and a big step up in intensity.', -8, 'coach_award'],
+    ['First XI', 3, null, 'Certificate of attendance', '100% attendance this term.', -5, 'certificate'],
+    ['Swim Squad A', 2, null, 'Level 3 coaching certificate', 'Completed the junior coaching course.', -40, 'certificate'],
+    ['U18 Basketball', 0, null, 'Regional squad selection', 'Selected for the regional development squad.', -18, 'certificate'],
   ]
-  for (const [teamName, idx, eventTitle, title, description, offset] of ACHIEVEMENTS) {
+  for (const [teamName, idx, eventTitle, title, description, offset, category] of ACHIEVEMENTS) {
     const athlete = rosterOf(teamName)[idx]
     db.achievements.push({
       id: nextId('achievements'), club_id: athlete.club_id, athlete_id: athlete.id,
-      event_id: eventTitle ? eventIds[eventTitle] : null, title, description,
+      event_id: eventTitle ? eventIds[eventTitle] : null, title, description, category,
       awarded_at: iso(at(offset, 20)), created_at: iso(at(offset, 20)),
     })
   }
@@ -501,21 +562,107 @@ export function buildDemoData(now = new Date()) {
 
   // announcements
   const ANNOUNCEMENTS = [
-    ['northfield', 'Tennis courts closed for resurfacing', 'The outdoor tennis courts are closed until further notice for resurfacing. Junior Tennis sessions move to the Sports Hall.', 'all', true, -1, 'Club Office'],
-    ['northfield', 'Winter Awards Night: tickets live', 'Join us to celebrate the season. Tickets are free for members and can be collected from reception.', 'all', false, -2, 'Club Office'],
-    ['northfield', 'First XI squad announced for Ashford United', 'Squad selection is posted on the noticeboard. Meet at 13:45 at the clubhouse.', 'athletes', false, -3, 'Daniel Hartley'],
-    ['northfield', 'Coach CPD: safeguarding refresher', 'All coaches must complete the safeguarding refresher module before 31 December.', 'coaches', false, -6, 'Club Office'],
-    ['northfield', 'Membership renewals due', 'Monthly memberships renew on the 1st. Please check that your payment details are up to date.', 'all', false, -9, 'Finance Team'],
-    ['northfield', 'New performance gym hours', 'The Performance Gym now opens at 06:30 on weekdays for squad athletes.', 'athletes', false, -14, 'Ryan Cole'],
-    ['riverside', 'Riverside Winter Open entries close Friday', 'Enter through the club office. Draws will be published on Saturday morning.', 'all', true, -2, 'Anika Shah'],
-    ['riverside', 'Holiday court timetable', 'Reduced court hours apply from 23 December to 2 January.', 'all', false, -5, 'Club Office'],
+    ['northfield', 'Tennis courts closed for resurfacing', 'The outdoor tennis courts are closed until further notice for resurfacing. Junior Tennis sessions move to the Sports Hall.', 'all', true, -1, 'Club Office', 'urgent', 'tennis'],
+    ['northfield', 'Winter Awards Night: tickets live', 'Join us to celebrate the season. Tickets are free for members and can be collected from reception.', 'all', false, -2, 'Club Office', 'normal', null],
+    ['northfield', 'First XI squad announced for Ashford United', 'Squad selection is posted on the noticeboard. Meet at 13:45 at the clubhouse.', 'athletes', false, -3, 'Daniel Hartley', 'important', 'football'],
+    ['northfield', 'Coach CPD: safeguarding refresher', 'All coaches must complete the safeguarding refresher module before 31 December.', 'coaches', false, -6, 'Club Office', 'important', null],
+    ['northfield', 'Membership renewals due', 'Monthly memberships renew on the 1st. Please check that your payment details are up to date.', 'all', false, -9, 'Finance Team', 'normal', null],
+    ['northfield', 'New performance gym hours', 'The Performance Gym now opens at 06:30 on weekdays for squad athletes.', 'athletes', false, -14, 'Ryan Cole', 'normal', null],
+    ['riverside', 'Riverside Winter Open entries close Friday', 'Enter through the club office. Draws will be published on Saturday morning.', 'all', true, -2, 'Anika Shah', 'important', 'tennis'],
+    ['riverside', 'Holiday court timetable', 'Reduced court hours apply from 23 December to 2 January.', 'all', false, -5, 'Club Office', 'normal', null],
+    ['northfield', 'Badminton squad: extra Saturday session', 'An extra doubles session has been added this Saturday at 10:00 in the Badminton Courts.', 'athletes', false, -1, 'Grace Liu', 'normal', 'badminton'],
+    ['northfield', 'Winter Five-a-side Cup: congratulations First XI', 'First XI beat the U16s 3-1 in an all-club final. Full bracket in Competitions.', 'all', false, -13, 'Daniel Hartley', 'normal', 'football'],
+    ['northfield', 'Awards Night: arrival and parking', 'Doors open at 18:30. Parking is limited, so please car-share where you can.', 'all', false, 2, 'Club Office', 'normal', null],
   ]
-  for (const [club, title, body, audience, pinned, offset, author_name] of ANNOUNCEMENTS) {
+  for (const [club, title, body, audience, pinned, offset, author_name, priority, sport] of ANNOUNCEMENTS) {
     const published = iso(at(offset, 9, 30))
     db.announcements.push({
       id: nextId('announcements'), club_id: clubIds[club], author_id: null, author_name, title, body,
-      audience, pinned, published_at: published, created_at: published,
+      audience, sport, priority, pinned, published_at: published, created_at: published,
     })
+  }
+
+  // tournaments: entries, brackets and results (deterministic; bracket logic is shared with the app)
+  const TOURNAMENTS = [
+    {
+      club: 'northfield', name: 'Winter Five-a-side Cup', sport: 'football', status: 'completed', offset: -14, fee: 25,
+      entries: [['First XI', 'First XI'], ['U16 Football', 'U16 Football'], ['Hallam Town FC'], ['Kingsbridge Rovers'], ['Ashford United'], ['Brookside Juniors'], ['Elmstead Rovers'], ['Westgate Wanderers']],
+      // [round, position, scoreA, scoreB]; seeds placed 1v8, 4v5, 2v7, 3v6
+      results: [[1, 0, 4, 0], [1, 1, 2, 1], [1, 2, 3, 1], [1, 3, 1, 2], [2, 0, 3, 2], [2, 1, 2, 0], [3, 0, 3, 1]],
+      paid: 8,
+    },
+    {
+      club: 'northfield', name: 'Basketball Showcase', sport: 'basketball', status: 'in_progress', offset: 0, fee: 15,
+      entries: [['U18 Basketball', 'U18 Basketball'], ['Westgate Wolves'], ['Calder Hoops'], ['Moor Park Ballers']],
+      results: [[1, 0, 71, 58]],
+      paid: 3,
+    },
+    {
+      club: 'northfield', name: 'Club Badminton Championship', sport: 'badminton', status: 'draft', offset: 18, fee: 10,
+      entries: [['Badminton Performance', 'Badminton Performance'], ['G. Liu / T. Adeyemi'], ['R. Patel / S. Kaur'], ['M. Chen / L. Novak'], ['A. Reyes / J. Fraser']],
+      results: [],
+      paid: 2,
+    },
+    {
+      club: 'riverside', name: 'Riverside Winter Open', sport: 'tennis', status: 'draft', offset: 7, fee: 20,
+      entries: [['Tennis Performance', 'Tennis Performance'], ['D. Shaw'], ['E. Brennan']],
+      results: [],
+      paid: 1,
+    },
+  ]
+  for (const t of TOURNAMENTS) {
+    const tournamentId = nextId('tournaments')
+    const day = at(t.offset)
+    db.tournaments.push({
+      id: tournamentId, club_id: clubIds[t.club], name: t.name, sport: t.sport, format: 'single_elimination', status: t.status,
+      start_date: dateOnly(day), end_date: dateOnly(day), entry_fee: t.fee, currency: 'GBP', max_teams: 16, created_at: iso(at(t.offset - 21, 9)),
+    })
+    const entries = t.entries.map(([name, teamName], i) => {
+      const entry = {
+        id: nextId('tournament_entries'), club_id: clubIds[t.club], tournament_id: tournamentId,
+        team_id: teamName ? teamByName[teamName].id : null, name, seed: i + 1, created_at: iso(at(t.offset - 18, 9)),
+      }
+      db.tournament_entries.push(entry)
+      return entry
+    })
+    // registration fees (admin-only finance data)
+    entries.forEach((entry, i) => {
+      db.transactions.push({
+        id: nextId('transactions'), club_id: clubIds[t.club], athlete_id: null, membership_id: null, type: 'income',
+        category: 'tournament_registration', description: `Entry fee, ${t.name} (${entry.name})`, amount: t.fee, currency: 'GBP',
+        status: i < t.paid ? 'paid' : 'pending', occurred_at: iso(at(t.offset - 17, 11)), created_at: iso(at(t.offset - 17, 11)),
+      })
+    })
+    if (t.status === 'draft') continue
+    let bracket = generateBracket(entries)
+    for (const [round, position, a, b] of t.results) bracket = applyResult(bracket, round, position, a, b).matches
+    bracket.forEach((m, i) => {
+      const start = new Date(day)
+      start.setHours(10 + m.round * 2 + (i % 2), 0, 0, 0)
+      db.tournament_matches.push({
+        id: nextId('tournament_matches'), club_id: clubIds[t.club], tournament_id: tournamentId, round: m.round, position: m.position,
+        entry_a_id: m.entry_a_id, entry_b_id: m.entry_b_id, score_a: m.score_a, score_b: m.score_b, winner_entry_id: m.winner_entry_id,
+        status: m.status, scheduled_at: iso(start), created_at: iso(at(t.offset - 3, 9)),
+      })
+    })
+    if (t.status === 'completed') {
+      const final = bracket.find((m) => m.round === Math.max(...bracket.map((x) => x.round)))
+      const winner = entries.find((e) => e.id === final.winner_entry_id)
+      const runnerId = final.entry_a_id === final.winner_entry_id ? final.entry_b_id : final.entry_a_id
+      const runner = entries.find((e) => e.id === runnerId)
+      for (const [entry, title, desc, category] of [
+        [winner, `Winner, ${t.name}`, `Won the final ${final.score_a}-${final.score_b}.`, 'medal'],
+        [runner, `Runner-up, ${t.name}`, 'Reached the final.', 'medal'],
+      ]) {
+        const roster = entry?.team_id ? db.athletes.filter((a) => a.team_id === entry.team_id) : []
+        for (const athlete of roster) {
+          db.achievements.push({
+            id: nextId('achievements'), club_id: athlete.club_id, athlete_id: athlete.id, event_id: null, title, description: desc, category,
+            awarded_at: iso(at(t.offset, 20)), created_at: iso(at(t.offset, 20)),
+          })
+        }
+      }
+    }
   }
 
   return db

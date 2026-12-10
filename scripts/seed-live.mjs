@@ -15,6 +15,7 @@ import { client, loadEnv, requireEnv } from './_env.mjs'
 
 const ORDER = [
   'clubs', 'sports', 'coaches', 'teams', 'athletes', 'memberships', 'facilities', 'training_sessions',
+  'tournaments', 'tournament_entries', 'tournament_matches',
   'attendance', 'bookings', 'performance_records', 'events', 'achievements', 'transactions', 'announcements',
 ]
 

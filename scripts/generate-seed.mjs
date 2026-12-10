@@ -13,6 +13,7 @@ import { SCHEMA } from '../src/lib/contracts.js'
 // Insert order respects foreign keys. profiles / club_members need auth.users, so they are skipped.
 const ORDER = [
   'clubs', 'sports', 'coaches', 'teams', 'athletes', 'memberships', 'facilities', 'training_sessions',
+  'tournaments', 'tournament_entries', 'tournament_matches',
   'attendance', 'bookings', 'performance_records', 'events', 'achievements', 'transactions', 'announcements',
 ]
 

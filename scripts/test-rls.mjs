@@ -123,5 +123,31 @@ check('cannot insert into Northfield', await blocked(rivAdmin.from('announcement
 check("cannot see Northfield members' profiles", (await rows(rivAdmin, 'profiles', (q) => q.eq('id', ids.COACH))).length === 0)
 check('can see own profile', (await rows(rivAdmin, 'profiles', (q) => q.eq('id', ids.RIVERSIDE_ADMIN))).length === 1)
 
+console.log('\nTournaments (new tables)')
+{
+  const northfieldTournaments = demo.tournaments.filter((t) => t.club_id === NORTHFIELD).length
+  const riversideTournaments = demo.tournaments.filter((t) => t.club_id === RIVERSIDE).length
+  check(`coach reads Northfield tournaments (${northfieldTournaments})`, (await rows(coach, 'tournaments')).length === northfieldTournaments)
+  check('athlete reads tournaments', (await rows(athlete, 'tournaments')).length === northfieldTournaments)
+  check('anonymous reads no tournaments', (await rows(anon, 'tournaments')).length === 0)
+  check(`riverside admin reads only Riverside tournaments (${riversideTournaments})`, (await rows(rivAdmin, 'tournaments')).length === riversideTournaments)
+  check('riverside admin reads 0 Northfield tournament entries', (await rows(rivAdmin, 'tournament_entries', (q) => q.eq('club_id', NORTHFIELD))).length === 0)
+  const draft = { club_id: NORTHFIELD, name: 'RLS test cup', sport: 'football', start_date: '2027-01-01' }
+  const made = await coach.from('tournaments').insert(draft).select()
+  check('coach can create a tournament', !made.error && made.data?.length === 1, made.error?.message)
+  if (made.data?.[0]) {
+    const id = made.data[0].id
+    const entry = await coach.from('tournament_entries').insert({ club_id: NORTHFIELD, tournament_id: id, name: 'Test FC', seed: 1 }).select()
+    check('coach can register a team', !entry.error && entry.data?.length === 1, entry.error?.message)
+    check('athlete cannot edit that tournament', await blocked(athlete.from('tournaments').update({ name: 'Hacked' }).eq('id', id).select()))
+    check('riverside admin cannot edit it', await blocked(rivAdmin.from('tournaments').update({ name: 'Hacked' }).eq('id', id).select()))
+    const del = await coach.from('tournaments').delete().eq('id', id).select()
+    check('coach can delete it (entries cascade)', !del.error && del.data?.length === 1, del.error?.message)
+  }
+  check('athlete cannot create a tournament', await blocked(athlete.from('tournaments').insert(draft).select()))
+  check('riverside admin cannot create one in Northfield', await blocked(rivAdmin.from('tournaments').insert(draft).select()))
+  check('coach cannot write tournament matches into Riverside', await blocked(coach.from('tournament_matches').insert({ club_id: RIVERSIDE, tournament_id: demo.tournaments.find((t) => t.club_id === RIVERSIDE).id, round: 1, position: 0 }).select()))
+}
+
 console.log(`\n${passed} passed, ${failed} failed`)
 process.exit(failed ? 1 : 0)

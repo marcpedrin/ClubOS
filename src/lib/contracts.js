@@ -36,6 +36,9 @@ export const TABLES = Object.freeze({
   achievements: 'achievements',
   transactions: 'transactions',
   announcements: 'announcements',
+  tournaments: 'tournaments',
+  tournament_entries: 'tournament_entries',
+  tournament_matches: 'tournament_matches',
 })
 
 /** Columns per table, matching the SQL migration. Used by the seed generator to validate demo data. */
@@ -63,12 +66,21 @@ export const SCHEMA = Object.freeze({
     'id', 'club_id', 'title', 'type', 'sport', 'team_id', 'facility_id', 'opponent', 'location',
     'start_time', 'end_time', 'status', 'result', 'created_at',
   ],
-  achievements: ['id', 'club_id', 'athlete_id', 'event_id', 'title', 'description', 'awarded_at', 'created_at'],
+  achievements: ['id', 'club_id', 'athlete_id', 'event_id', 'title', 'description', 'category', 'awarded_at', 'created_at'],
   transactions: [
     'id', 'club_id', 'athlete_id', 'membership_id', 'type', 'category', 'description',
     'amount', 'currency', 'status', 'occurred_at', 'created_at',
   ],
-  announcements: ['id', 'club_id', 'author_id', 'author_name', 'title', 'body', 'audience', 'pinned', 'published_at', 'created_at'],
+  announcements: [
+    'id', 'club_id', 'author_id', 'author_name', 'title', 'body', 'audience', 'sport', 'priority', 'pinned', 'published_at', 'created_at',
+  ],
+  // Knockout tournaments (see src/lib/bracket.js). Champion = winner of the final match.
+  tournaments: ['id', 'club_id', 'name', 'sport', 'format', 'status', 'start_date', 'end_date', 'entry_fee', 'currency', 'max_teams', 'created_at'],
+  tournament_entries: ['id', 'club_id', 'tournament_id', 'team_id', 'name', 'seed', 'created_at'],
+  tournament_matches: [
+    'id', 'club_id', 'tournament_id', 'round', 'position', 'entry_a_id', 'entry_b_id', 'score_a', 'score_b',
+    'winner_entry_id', 'status', 'scheduled_at', 'created_at',
+  ],
 })
 
 // ---------------------------------------------------------------- enums
@@ -97,6 +109,12 @@ export const EVENT_STATUSES = Object.freeze(['upcoming', 'live', 'completed', 'c
 export const TRANSACTION_TYPES = Object.freeze(['income', 'expense'])
 export const TRANSACTION_STATUSES = Object.freeze(['paid', 'pending', 'overdue', 'refunded'])
 export const ANNOUNCEMENT_AUDIENCES = Object.freeze(['all', 'athletes', 'coaches', 'parents', 'staff'])
+export const ANNOUNCEMENT_PRIORITIES = Object.freeze(['normal', 'important', 'urgent'])
+export const TOURNAMENT_FORMATS = Object.freeze(['single_elimination'])
+export const TOURNAMENT_STATUSES = Object.freeze(['draft', 'in_progress', 'completed'])
+export const MATCH_STATUSES = Object.freeze(['pending', 'completed', 'bye'])
+/** achievements.category: how an achievement is shown in the trophy cabinet. */
+export const ACHIEVEMENT_CATEGORIES = Object.freeze(['medal', 'record', 'certificate', 'coach_award', 'participation'])
 
 /**
  * Performance metric catalog. `performance_records.metric` must be one of these keys.
@@ -112,6 +130,15 @@ export const PERFORMANCE_METRICS = Object.freeze({
   sprint_100m: { label: '100m sprint', unit: 's', better: 'lower', sport: 'athletics' },
   smash_speed: { label: 'Smash speed', unit: 'km/h', better: 'higher', sport: 'badminton' },
   serve_speed: { label: 'First-serve speed', unit: 'km/h', better: 'higher', sport: 'tennis' },
+  // Match and season metrics (`integer: true` = counted, shown without decimals)
+  goals: { label: 'Goals', unit: 'goals', better: 'higher', sport: 'football', integer: true },
+  assists: { label: 'Assists', unit: 'assists', better: 'higher', sport: 'football', integer: true },
+  matches_played: { label: 'Matches played', unit: 'matches', better: 'higher', sport: 'football', integer: true },
+  runs: { label: 'Runs', unit: 'runs', better: 'higher', sport: 'cricket', integer: true },
+  wickets: { label: 'Wickets', unit: 'wickets', better: 'higher', sport: 'cricket', integer: true },
+  batting_average: { label: 'Batting average', unit: 'avg', better: 'higher', sport: 'cricket' },
+  match_wins: { label: 'Match wins', unit: 'wins', better: 'higher', sport: 'badminton', integer: true },
+  smash_accuracy: { label: 'Smash accuracy', unit: '%', better: 'higher', sport: 'badminton' },
 })
 
 /**
