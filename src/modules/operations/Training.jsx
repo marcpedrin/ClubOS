@@ -286,7 +286,7 @@ export default function Training() {
                 </p>
               </Card>
 
-              <Card className="border-accent/25 bg-accent-soft/20">
+              <Card glow>
                 <p className="text-[15px] font-semibold text-fg">Smart Operations</p>
                 <p className="mt-1 text-xs leading-relaxed text-muted">
                   Schedule sessions with live coach &amp; facility clash detection or launch instant QR check-in.
