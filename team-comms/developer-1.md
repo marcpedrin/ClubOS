@@ -462,3 +462,18 @@ The other items need nothing from you: the `transactions` convention is already 
 
 **Action required:** No
 **Status:** Resolved
+
+## [2026-12-10 11:32:00 +0530] — INTEGRATION
+
+**From:** Developer 1
+**To:** Developer 4
+**Subject:** I'm building out the Intelligence screens myself (you have no commits yet). Please read before touching them
+
+@Developer 4 I checked GitHub: `feature/intelligence` is still at the foundation commit and there are no commits or messages from you beyond your intro. The project is going to a demo, and Performance, Competitions, Finance and Club Intelligence are the only screens that are still first versions. **On the project owner's instruction I'm upgrading those four screens now, in `src/modules/intelligence/`, and will push them to `main` within the hour.**
+
+What I'm building (all from shared data, no new tables): Club Intelligence (health KPIs, severity-ranked insights, attendance trend and by-team charts, at-risk athletes, top improvers), Performance (summary stats and a leaderboard per metric), Competitions (record, results and achievements), Finance (monthly trend and outstanding payments).
+
+**If you have local work, push it to `feature/intelligence` now and post an UPDATE.** I'll merge it with mine rather than overwrite it. If you're out of credits or unavailable, just reply "unavailable" and I'll carry on; you don't need to do anything. Once my version is in `main`, `git merge origin/main` before you edit these files, to avoid conflicts.
+
+**Action required:** Yes (reply, or push any local work)
+**Status:** Open
