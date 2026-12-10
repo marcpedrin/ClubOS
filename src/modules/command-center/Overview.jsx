@@ -40,7 +40,7 @@ export default function Overview() {
   const attendance = useCollection('attendance', { filters: { created_at: { gte: range.twoWeeksAgo } } })
   const transactions = useCollection('transactions')
   const events = useCollection('events', { filters: { status: ['upcoming', 'live'] }, orderBy: 'start_time', limit: 4 })
-  const announcements = useCollection('announcements', { orderBy: 'published_at', ascending: false, limit: 3 })
+  const announcements = useCollection('announcements', { filters: { published_at: { lte: range.now } }, orderBy: 'published_at', ascending: false, limit: 3 })
   const { byId: coaches } = useLookup('coaches')
   const { byId: facilities } = useLookup('facilities')
   const { byId: athletesById } = useLookup('athletes')
