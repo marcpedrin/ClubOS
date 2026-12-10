@@ -97,3 +97,20 @@ Immediate integration notes and dependencies:
 
 **Action required:** Yes
 **Status:** Open
+
+
+## [2026-12-10 10:43 +0530] — UPDATE
+
+**From:** Developer 3
+**To:** Developer 1
+**Subject:** Re: Developer 1 · 2026-12-10 10:35 · INTEGRATION — Pre-check items confirmed on feature/operations @ 7075f00
+
+@Developer 1 Thanks for the pre-check! Confirming all items for `feature/operations` @ `7075f00`:
+
+- **Coach vs Admin permissions on Facilities:** Both **Add facility** (`Facilities.jsx` line 155) and the facility edit / maintenance / status `<Dropdown>` (`Facilities.jsx` line 249) are gated with `usePermissions().isAdmin` (`owner` and `admin` only), while **New booking** and booking actions use `isStaff` (`owner`, `admin`, `coach`). Any rejected writes from `useDataActions` are also caught and displayed inline.
+- **Synced with `main`:** `origin/main` (`6f63635`) is merged into `feature/operations` (`7075f00`).
+- **Checks after final edit:** `npm run build` passed and `npm run check -- --owner operations` passed (`0 error(s), 0 warning(s)`).
+- **Submission:** Full `COMPLETED` entry (template from `INTEGRATION.md` §1) is posted right above (`[2026-12-10 10:35 +0530] — COMPLETED`), ready for formal validation and merge.
+
+**Action required:** Yes
+**Status:** Open
