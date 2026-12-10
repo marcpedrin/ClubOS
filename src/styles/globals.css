@@ -1,0 +1,105 @@
+/*
+ * CLUBOS global stylesheet — OWNED BY DEVELOPER 1.
+ * Design tokens live in @theme below and become Tailwind utilities:
+ *   bg-canvas  bg-sidebar  bg-surface  bg-elevated  bg-accent
+ *   text-fg    text-muted  text-subtle text-accent
+ *   border-line border-line-strong
+ *   text-success / bg-success-soft, text-warning / bg-warning-soft, text-danger / bg-danger-soft
+ * Do NOT add raw hex colours in modules. Use these tokens or ask Developer 1 for a new one.
+ */
+@import 'tailwindcss';
+
+@theme {
+  /* Surfaces */
+  --color-canvas: #0b0d0c;
+  --color-sidebar: #101311;
+  --color-surface: #151a17;
+  --color-elevated: #1b211d;
+  --color-hover: #202722;
+
+  /* Accent */
+  --color-accent: #b7f34a;
+  --color-accent-hover: #c6f86b;
+  --color-accent-fg: #0b0d0c;
+  --color-accent-soft: rgb(183 243 74 / 0.12);
+
+  /* Text */
+  --color-fg: #f5f7f4;
+  --color-muted: #929a93;
+  --color-subtle: #646b65;
+
+  /* Borders */
+  --color-line: #282f29;
+  --color-line-strong: #343c35;
+
+  /* Status */
+  --color-success: #72d69a;
+  --color-success-soft: rgb(114 214 154 / 0.12);
+  --color-warning: #e9b65a;
+  --color-warning-soft: rgb(233 182 90 / 0.12);
+  --color-danger: #ed7373;
+  --color-danger-soft: rgb(237 115 115 / 0.12);
+  --color-info: #7fb2e5;
+  --color-info-soft: rgb(127 178 229 / 0.12);
+
+  /* Typography */
+  --font-sans: 'Inter', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
+
+  /* Radii */
+  --radius-card: 14px;
+  --radius-control: 10px;
+
+  /* Layout */
+  --spacing-sidebar: 248px;
+  --spacing-topbar: 64px;
+}
+
+@layer base {
+  html {
+    color-scheme: dark;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+  }
+
+  body {
+    @apply bg-canvas text-fg font-sans text-sm;
+    font-feature-settings: 'cv11', 'ss01';
+  }
+
+  ::selection {
+    background: rgb(183 243 74 / 0.3);
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--color-accent);
+    outline-offset: 2px;
+  }
+
+  /* Thin, dark scrollbars everywhere */
+  * {
+    scrollbar-width: thin;
+    scrollbar-color: var(--color-line-strong) transparent;
+  }
+}
+
+@layer utilities {
+  .tabular {
+    font-variant-numeric: tabular-nums;
+  }
+}
+
+@keyframes clubos-fade-in {
+  from {
+    opacity: 0;
+    transform: translateY(4px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.animate-fade-in {
+  animation: clubos-fade-in 160ms ease-out;
+}

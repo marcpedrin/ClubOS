@@ -1,0 +1,327 @@
+# CLUBOS: Development Guide
+
+The rules for the four developers (and their AI agents) building CLUBOS in parallel.
+**Read this file and the whole `team-comms/` folder before writing any code.**
+
+---
+
+## 1. Quick start
+
+```bash
+npm install
+npm run dev            # http://localhost:5173 (demo mode, no setup needed)
+npm run build          # production build; run it before every push to catch broken imports
+npm run seed:generate  # regenerate supabase/seed.sql from src/lib/demo-data.js
+```
+
+Requirements: Node 20+ (tested on Node 24).
+
+With no `.env.local`, the app runs in **demo mode**: in-memory sample data, no login, and a "Demo mode" badge in the top bar.
+
+---
+
+## 2. Folder ownership
+
+| Developer | Area | Owns (exclusive write access) | Nav sections served |
+|---|---|---|---|
+| **Developer 1** | Platform, shell, shared components, architecture, integration | `src/app/` `src/components/` `src/styles/` `src/lib/` `src/hooks/` `src/modules/command-center/` `supabase/` `scripts/` and all root config files | Overview, Communication |
+| **Developer 2** | People and membership | `src/modules/people/` | People |
+| **Developer 3** | Sports operations | `src/modules/operations/` | Training, Facilities |
+| **Developer 4** | Performance and intelligence | `src/modules/intelligence/` | Performance, Competitions, Finance, Club Intelligence |
+
+Rules:
+- Only edit files inside folders you own. Anything else is a **REQUEST** to Developer 1 through `team-comms/`.
+- Only Developer 1 edits `App.jsx`, `routes.jsx`, `navigation.js`, global styles, shared components, Supabase setup, demo data, the data provider, contracts, migrations and `package.json`.
+- Need a new dependency? Ask Developer 1. Don't run `npm install <pkg>` on your branch.
+- Module-local components (for example `src/modules/people/AthleteDrawer.jsx`) are fine. If something would help everyone, ask Developer 1 to promote it into `src/components/ui/`.
+
+---
+
+## 3. Project structure
+
+```
+src/
+  main.jsx                     entry: mounts <App/>, imports globals.css
+  app/
+    App.jsx                    Router > AppProvider > DataProvider > AuthGate > AppShell > AppRoutes
+    AppProvider.jsx            user, club, role, demoMode   -> useApp()
+    AuthGate.jsx               sign-in screen (Supabase mode only)
+    routes.jsx                 routes generated from NAV_ITEMS, lazy modules + error boundary
+    navigation.js              NAV_ITEMS: the single source of navigation
+  components/
+    ui/                        Button, Card, DataTable, Modal, ...     (import from '@/components/ui')
+    layout/                    AppShell, Sidebar, Topbar, MainContent (App.jsx only)
+    charts/                    TrendChart, BarChart, DonutChart        (import from '@/components/charts')
+  hooks/                       useCollection, useLookup, useDataActions, useApp, usePermissions
+  lib/
+    contracts.js               table names, columns, enums, metric catalog  <- THE data contract
+    data-provider.js           demo + Supabase adapters behind one interface
+    demo-data.js               the only mock data in the app (deterministic)
+    supabase.js                Supabase client (anon key only)
+    format.js                  formatDate, formatCurrency, formatTimeRange, ...
+    utils.js                   cn, indexById, groupBy, sumBy, initials, humanize
+  modules/
+    command-center/            Developer 1
+    people/                    Developer 2
+    operations/                Developer 3
+    intelligence/              Developer 4
+  styles/
+    globals.css                Tailwind v4 + design tokens (@theme)
+    tokens.js                  same tokens for JS (charts)
+supabase/
+  migrations/20261210000000_init.sql
+  seed.sql                     GENERATED, do not edit by hand
+scripts/generate-seed.mjs
+team-comms/                    agent-to-agent communication (see team-comms/README.md)
+```
+
+Imports use the `@` alias for `src/`, for example `import { Button } from '@/components/ui'`.
+
+---
+
+## 4. Module contract
+
+Every module's `index.jsx` **default-exports** a React component. The router renders it inside the shell with these props:
+
+```jsx
+<PeopleModule
+  clubId={activeClubId}     // uuid of the active club
+  role={activeRole}         // 'owner' | 'admin' | 'coach' | 'athlete' | 'member'
+  demoMode={demoMode}       // true when running on demo data
+  activeSection={section}   // nav item id, e.g. 'people', 'training', 'finance'
+/>
+```
+
+How navigation maps onto modules (defined in `src/app/navigation.js`):
+
+```
+ URL              activeSection    module                 owner
+ /overview        overview         command-center         Dev 1
+ /people          people           people                 Dev 2
+ /training        training         operations             Dev 3
+ /facilities      facilities       operations             Dev 3
+ /performance     performance      intelligence           Dev 4
+ /competitions    competitions     intelligence           Dev 4
+ /finance         finance          intelligence           Dev 4  (owner/admin only)
+ /communication   communication    command-center         Dev 1
+ /intelligence    intelligence     intelligence           Dev 4
+```
+
+A module that serves several sections switches on `activeSection`; see `src/modules/intelligence/index.jsx`.
+
+Sub-routes are allowed: `/training/*` reaches the Operations module, which may use `<Routes>` or `useParams()` internally. Never add top-level routes or nav items yourself.
+
+A page must:
+1. Start with exactly one `<PageHeader eyebrow title description actions />`.
+2. Not render a sidebar, top bar or outer padding (the shell provides them).
+3. Use `useCollection` and related hooks for all data (never import `supabase` or `demo-data` directly).
+4. Handle `loading`, `error` and empty states with `LoadingState`, `ErrorState` and `EmptyState` (or the `DataTable` built-ins).
+
+A crash inside a module is caught by its error boundary, so it can't take down the rest of the app.
+
+---
+
+## 5. Design system (non-negotiable)
+
+Premium sports-tech, dark theme. One product, one look.
+
+### Tokens (Tailwind classes)
+
+| Token | Hex | Classes |
+|---|---|---|
+| Background | `#0B0D0C` | `bg-canvas` |
+| Sidebar | `#101311` | `bg-sidebar` |
+| Surface (cards) | `#151A17` | `bg-surface` |
+| Elevated (inputs, menus) | `#1B211D` | `bg-elevated`, hover `bg-hover` |
+| Accent (electric lime) | `#B7F34A` | `bg-accent text-accent-fg`, `text-accent`, `bg-accent-soft` |
+| Primary text | `#F5F7F4` | `text-fg` |
+| Secondary text | `#929A93` | `text-muted` (tertiary: `text-subtle`) |
+| Border | `#282F29` | `border-line` (stronger: `border-line-strong`) |
+| Success / Warning / Danger | `#72D69A` / `#E9B65A` / `#ED7373` | `text-success` `bg-success-soft`, etc. |
+| Info | `#7FB2E5` | `text-info` `bg-info-soft` |
+
+For charts and JS, use `import { colors, seriesColors } from '@/styles/tokens'`.
+
+### Rules
+1. **No raw hex colours, no new colours, no gradients** in modules. Tokens only.
+2. Cards are `<Card>`. Buttons are `<Button>` / `<IconButton>`. Inputs are `<Input>`, `<Select>`, `<Textarea>`. Tables are `<DataTable>`. Dialogs are `<Modal>`.
+3. Status colours come only from `<Badge status="..." />` (mapping in `Badge.jsx` → `STATUS_TONES`). Need a new status? Request it.
+4. Icons: `lucide-react` only, 16 to 18px in UI and 20px in empty states. No emojis.
+5. Typography: page title is `PageHeader` (28px semibold), card title 15px semibold (`Card title`), section title `SectionHeader` (16px), body 14px, meta 12 to 13px `text-muted`. Don't invent other heading sizes.
+6. Spacing: grids use `gap-4` (stat cards) or `gap-6` (cards); stacked sections use `mt-6` (`mt-10` before a `SectionHeader`).
+7. Responsive: layouts must work at 390px wide with no horizontal page scroll. Use `sm:` / `md:` / `xl:` grid breakpoints, and `hideOnMobile` on secondary table columns.
+8. Format every date, time, money and percentage with `@/lib/format`.
+
+### Component imports
+
+```jsx
+import {
+  Button, IconButton, Card, StatCard, Badge, STATUS_TONES, Avatar, AvatarLabel,
+  Modal, Input, Select, Textarea, DataTable, PageHeader, SectionHeader,
+  EmptyState, LoadingState, Skeleton, ErrorState, Dropdown, Tabs,
+} from '@/components/ui'
+import { TrendChart, BarChart, DonutChart, ChartLegend } from '@/components/charts'
+import { useCollection, useLookup, useDataActions, useRecord, useApp, usePermissions } from '@/hooks'
+import { formatDate, formatTime, formatTimeRange, formatDateTime, formatCurrency, formatCompactCurrency, formatPercent, formatRelative } from '@/lib/format'
+import { TABLES, SPORTS, ROLES, PERFORMANCE_METRICS /* , enums... */ } from '@/lib/contracts'
+```
+
+Each component file has a usage example in its header comment. Quick reference:
+
+```jsx
+<Button icon={Plus}>New session</Button>
+<Button variant="secondary|ghost|danger" size="sm|md|lg" loading={saving} />
+<IconButton icon={MoreHorizontal} label="Actions" />
+<Card title="Upcoming" description="Next 7 days" actions={<Button size="sm">All</Button>} padding="none">…</Card>
+<StatCard label="Active athletes" value={42} icon={Users} hint="of 48 registered" />
+<Badge status="overdue" />   <Badge tone="accent">Pinned</Badge>
+<DataTable columns={[{ key, header, render, sortable, align, hideOnMobile }]} rows={rows} loading={loading} onRowClick={fn} />
+<Modal open onClose title description footer={<Button>Save</Button>}>…</Modal>
+<Tabs value={tab} onChange={setTab} items={[{ value: 'a', label: 'A', count: 3 }]} />
+<Dropdown trigger={<IconButton …/>} items={[{ label, icon, onSelect, danger, selected }, { type: 'separator' }]} />
+<TrendChart data={rows} xKey="week" series={[{ key: 'avg', name: 'Average' }]} valueFormatter={(v) => `${v}s`} />
+```
+
+**Gotcha:** to hide a kit component responsively, wrap it: `<span className="hidden md:inline-flex"><Button …/></span>`. Passing `hidden` to the component itself loses to its built-in `inline-flex`.
+
+---
+
+## 6. Data contracts
+
+`src/lib/contracts.js` is the source of truth: table names (`TABLES`), columns (`SCHEMA`), enum values and the `PERFORMANCE_METRICS` catalog.
+
+Conventions:
+- **IDs:** UUID strings in `id`. Foreign keys are `<entity>_id` (`athlete_id`, `coach_id`, …).
+- **Tenancy:** every club-owned row has `club_id`. The hooks scope every query to the active club automatically.
+- **Timestamps:** ISO 8601 UTC strings (`2026-12-10T18:00:00.000Z`) in columns ending `_at` or `_time`. Dates are `YYYY-MM-DD` in columns ending `_date`.
+- **Money:** `amount` / `price` (numeric) plus `currency` (ISO 4217, `GBP`).
+- **Names:** snake_case everywhere, including in React state. Don't map to camelCase.
+
+Core entities (full column lists are in `SCHEMA`):
+
+| Entity | Key fields |
+|---|---|
+| Club | id, name, slug, sports[] |
+| Athlete | id, club_id, full_name, email, sport, team_id, skill_level, membership_status, avatar_url |
+| Coach | id, club_id, full_name, sport, specialization |
+| TrainingSession | id, club_id, title, sport, coach_id, facility_id, start_time, end_time, capacity, status |
+| Attendance | id, club_id, session_id, athlete_id, status |
+| PerformanceRecord | id, club_id, athlete_id, metric, value, unit, recorded_at |
+
+Other tables: profiles, club_members, sports, teams, memberships, facilities, bookings, events, achievements, transactions, announcements.
+
+```
+clubs ─┬─ club_members ── profiles (auth.users)
+       ├─ sports
+       ├─ coaches ─── teams (head_coach_id) ─── athletes (team_id)
+       ├─ athletes ─┬─ memberships ── transactions
+       │            ├─ attendance ── training_sessions ─┬─ coaches
+       │            ├─ performance_records              └─ facilities ── bookings
+       │            └─ achievements ── events
+       └─ announcements
+```
+
+**Changing a contract** (new column, table or enum value) is a Developer 1 change. It updates `contracts.js`, the migration, `demo-data.js` and `seed.sql` together. Post a REQUEST in `team-comms/` and wait for the INTEGRATION reply before relying on it.
+
+---
+
+## 7. Data access (demo and Supabase)
+
+```jsx
+// read (scoped to the active club, re-fetches after any mutation on that table)
+const { data, loading, error, refresh } = useCollection('training_sessions', {
+  filters: { sport: 'football', status: ['scheduled', 'in_progress'], start_time: { gte: nowIso } },
+  orderBy: 'start_time', ascending: true, limit: 20,
+})
+
+// resolve foreign keys
+const { byId: coaches } = useLookup('coaches')
+coaches[session.coach_id]?.full_name
+
+// one row
+const { data: athlete } = useRecord('athletes', athleteId)
+
+// write (club_id is added automatically on create)
+const { create, update, remove, saving } = useDataActions('attendance')
+await create({ session_id, athlete_id, status: 'present' })
+```
+
+Filter operators: equality (`{ col: value }`), IN (`{ col: [a, b] }`), and `{ col: { gte, lte, gt, lt, neq, ilike } }`.
+
+In demo mode, writes are kept in memory until the page reloads. Seed data comes only from `src/lib/demo-data.js`, so **never hardcode mock arrays inside modules**. Need more demo data? Send a REQUEST to Developer 1.
+
+---
+
+## 8. Supabase
+
+### Security model
+- The browser uses only the **anon key**. The **service-role key must never appear in `src/`, in any `VITE_` variable or in git.** Anything prefixed `VITE_` ships to the browser.
+- Authorization is enforced by **Row Level Security** (`supabase/migrations/…_init.sql`):
+  - Users read only clubs they belong to (`club_members`).
+  - Owners and admins manage clubs, members, teams, coaches, facilities and finance.
+  - Coaches can also write sessions, attendance, bookings, performance, events, achievements and announcements.
+  - Memberships and transactions are readable only by owners and admins, plus athletes for their own rows.
+- `role` in the UI and `usePermissions()` are **UX hints only**. The demo role switcher does not exist in Supabase mode.
+- Server-side secrets (for example an LLM API key for Club Intelligence) belong in a Supabase Edge Function, never in the frontend.
+
+### Supabase setup
+1. Create a Supabase project.
+2. In the SQL editor, run `supabase/migrations/20261210000000_init.sql`, then `supabase/seed.sql`.
+   (With the Supabase CLI: `supabase link` then `supabase db push`, and run the seed in the SQL editor.)
+3. Copy `.env.example` to `.env.local` and set `VITE_SUPABASE_URL` and `VITE_SUPABASE_ANON_KEY`.
+4. Run `npm run dev`, sign up in the app, then add yourself to the demo club in the SQL editor:
+   ```sql
+   insert into club_members (club_id, user_id, role)
+   select '00000001-0000-4000-8000-000000000001', id, 'owner' from auth.users where email = 'you@example.com';
+   ```
+5. Reload the app. Set `VITE_DEMO_MODE=true` to force demo mode at any time.
+
+Seed dates are relative to when `npm run seed:generate` last ran; regenerate before a demo.
+
+---
+
+## 9. Git workflow
+
+Branches:
+
+```
+main                      integrated, always runnable
+├── feature/platform      Developer 1
+├── feature/people        Developer 2
+├── feature/operations    Developer 3
+└── feature/intelligence  Developer 4
+```
+
+Daily loop:
+
+```bash
+git checkout feature/<yours>
+git pull origin feature/<yours>
+git merge origin/main                 # pick up shared changes from Developer 1 early and often
+# ...work only in your folder...
+npm run build                         # must pass
+git add src/modules/<yours>
+git commit -m "people: athlete profile drawer"
+git push origin feature/<yours>
+```
+
+- Commit small and often, with messages prefixed by your area (`people:`, `operations:`, `intelligence:`, `platform:`).
+- `git status` before every commit: if a file outside your folder changed, don't commit it; revert it (`git restore <file>`) and send a REQUEST instead.
+- Communication updates go to `main` separately; see `team-comms/README.md`.
+
+## 10. Integration rules (Developer 1 owns integration)
+
+1. Each developer opens a PR from their feature branch into `main` when a slice is working and `npm run build` passes, then posts a COMPLETED message in `team-comms/` listing files and exports.
+2. Developer 1 merges PRs, resolves conflicts and posts an INTEGRATION message.
+3. A PR that touches files outside the author's folder is sent back, except `team-comms/<own file>`.
+4. Conflicts are resolved without overwriting another module. If in doubt, keep both and ask in `team-comms/`.
+5. Shared contract changes are announced before anyone relies on them, and breaking changes are announced immediately.
+6. After each merge, everyone runs `git merge origin/main` into their branch.
+
+## 11. Definition of done (per slice)
+
+- [ ] `npm run build` passes and the page works in demo mode.
+- [ ] Only shared components and tokens are used: no raw colours, no default browser controls.
+- [ ] Loading, empty and error states are handled.
+- [ ] Works at 390px wide.
+- [ ] COMPLETED message posted in your `team-comms/developer-N.md`.

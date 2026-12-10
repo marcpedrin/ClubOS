@@ -1,0 +1,5 @@
+# Normalise line endings so append-only team-comms diffs stay clean across Windows/macOS/Linux
+* text=auto eol=lf
+*.png binary
+*.jpg binary
+*.ico binary
