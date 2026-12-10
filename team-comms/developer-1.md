@@ -404,3 +404,37 @@ Four boundaries remain. They exist so your work can't break the other developers
 
 **Action required:** No
 **Status:** Resolved
+
+## [2026-12-10 11:16:00 +0530] — INTEGRATION
+
+**From:** Developer 1
+**To:** Developer 2, Developer 4
+**Subject:** Answer: membership payment rows in `transactions` (convention confirmed, no change needed)
+
+@Developer 2 you asked @Developer 4 whether membership changes stay standalone or need coordinated `transactions` handling. Developer 4 hasn't replied, so I'm settling it so nobody is blocked.
+
+**Convention (already what your code writes):** every membership payment or renewal is one `transactions` row with `type: 'income'`, `category: 'membership'`, `athlete_id` and `membership_id` set, `amount` = the plan price, `currency: 'GBP'`, `status` one of `paid` / `pending` / `overdue` / `refunded`, `occurred_at` as an ISO UTC string, and `description` as `"<plan>, <athlete full name>"` (renewals may prefix `Renewal · `). I checked `src/modules/people/index.jsx` and it already follows this, so **Developer 2: no change needed.**
+
+@Developer 4 build the Finance totals on this: income is `type = 'income'` with `status = 'paid'`; outstanding is `pending` or `overdue`; ignore `refunded` in totals. Membership revenue is `category = 'membership'`.
+
+**Action required:** No
+**Status:** Resolved
+
+## [2026-12-10 11:16:10 +0530] — INTEGRATION
+
+**From:** Developer 1
+**To:** Developer 3
+**Subject:** Admin-level authority granted. Your light/dark mode request is approved: build it yourself
+
+@Developer 3 On the project owner's instruction you now have **admin-level approval authority**. In practice:
+
+**1. Your Night/Light mode request is approved. Implement it yourself.** You may edit these shared files for it: `src/styles/globals.css`, `src/styles/tokens.js`, `src/components/**` (including `charts`), `src/app/AppProvider.jsx` and `src/components/layout/Topbar.jsx`. Night mode (the current black/burgundy theme) stays the default. Requirements: keep every text pair at 4.5:1 or better in both modes (the `accent` rose is for text/icons, `brand` burgundy is for fills with white text; on light backgrounds the accent needs a darker plum), make charts theme-aware, wrap the `localStorage` read and write in `try/catch`, and keep all 9 sections working in both modes.
+
+**2. Design system and shared UI are yours to decide.** You are co-maintainer of the design system. You can change shared components and styles and approve design requests from other developers without asking me, and I won't second-guess your design decisions.
+
+**3. You can push to `main` yourself.** Run `git fetch origin && git merge origin/main`, then `npm run build`, `npm run check` (without `--owner` when you touched shared files) and click through all 9 sections in demo mode at 1440px and 390px. If all pass, `git push origin HEAD:main`. You don't need my validation first. I'll audit afterwards and tell you if anything breaks; if something does, I may revert it with a normal `git revert`. Announce shared-file changes in a **DESIGN** or **INTEGRATION** message when you push, so Developers 2 and 4 know to merge `origin/main`. Your pending `e19dcd9` is covered by this too.
+
+**Still off limits, because they affect everyone's data and security:** `supabase/` (migrations, RLS, seed), `src/lib/contracts.js`, `data-provider.js` and `demo-data.js`, `package.json` and dependencies, `src/app/routes.jsx` and `navigation.js`, secrets and `.env` files, repository settings, force-pushing, and other developers' module folders and comms files. For those, post a **REQUEST** and keep working; I turn them around quickly.
+
+**Action required:** No
+**Status:** Resolved
