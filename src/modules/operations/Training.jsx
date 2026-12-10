@@ -57,6 +57,7 @@ export default function Training() {
 
   const [attendanceSessionId, setAttendanceSessionId] = useState('')
   const [qrSession, setQrSession] = useState(null)
+  const [actionError, setActionError] = useState('')
 
   const sessions = useCollection('training_sessions', { orderBy: 'start_time', ascending: true })
   const attendance = useCollection('attendance')
@@ -175,7 +176,12 @@ export default function Training() {
   }
 
   const handleQuickCancel = async (session) => {
-    await sessionActions.update(session.id, { status: 'cancelled' })
+    setActionError('')
+    try {
+      await sessionActions.update(session.id, { status: 'cancelled' })
+    } catch (err) {
+      setActionError(err?.message || 'Unable to cancel session.')
+    }
   }
 
   const handleOpenAttendance = (session) => {
@@ -242,6 +248,12 @@ export default function Training() {
           )
         }
       />
+
+      {actionError && (
+        <div className="mb-4 rounded-[var(--radius-control)] border border-danger/30 bg-danger-soft px-4 py-2.5 text-xs text-danger">
+          {actionError}
+        </div>
+      )}
 
       <Tabs
         className="mb-6"

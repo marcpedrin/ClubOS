@@ -72,6 +72,7 @@ export default function AttendancePanel({
       const inSaved = Boolean(existingByAthleteId[a.id])
       if (inSaved) return true
       if (showAllAthletes) return true
+      if (a.membership_status !== 'active') return false
       if (activeSession.team_id) return a.team_id === activeSession.team_id
       return a.sport === activeSession.sport
     })

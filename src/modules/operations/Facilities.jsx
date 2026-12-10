@@ -48,6 +48,7 @@ export default function Facilities() {
 
   const [facilityModalOpen, setFacilityModalOpen] = useState(false)
   const [editingFacility, setEditingFacility] = useState(null)
+  const [actionError, setActionError] = useState('')
 
   const { data: facilities, loading, error, refresh, byId: facilitiesById } = useLookup('facilities', { orderBy: 'name' })
   const bookings = useCollection('bookings', { orderBy: 'start_time' })
@@ -132,6 +133,15 @@ export default function Facilities() {
     else await facilityActions.create(payload)
   }
 
+  const runQuickAction = async (fn, fallbackMsg) => {
+    setActionError('')
+    try {
+      await fn()
+    } catch (err) {
+      setActionError(err?.message || fallbackMsg)
+    }
+  }
+
   if (error) return <ErrorState error={error} onRetry={refresh} />
 
   return (
@@ -162,6 +172,12 @@ export default function Facilities() {
           </div>
         }
       />
+
+      {actionError && (
+        <div className="mb-4 rounded-[var(--radius-control)] border border-danger/30 bg-danger-soft px-4 py-2.5 text-xs text-danger">
+          {actionError}
+        </div>
+      )}
 
       <div className="mb-6 grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
         <StatCard label="Total facilities" value={facilities.length} icon={Building2} hint="Club pitches, courts & halls" />
@@ -248,20 +264,20 @@ export default function Facilities() {
                             label: 'Mark available',
                             icon: CheckCircle2,
                             disabled: f.status === 'available',
-                            onSelect: () => facilityActions.update(f.id, { status: 'available' }),
+                            onSelect: () => runQuickAction(() => facilityActions.update(f.id, { status: 'available' }), 'Unable to update facility status.'),
                           },
                           {
                             label: 'Mark maintenance',
                             icon: Wrench,
                             disabled: f.status === 'maintenance',
-                            onSelect: () => facilityActions.update(f.id, { status: 'maintenance' }),
+                            onSelect: () => runQuickAction(() => facilityActions.update(f.id, { status: 'maintenance' }), 'Unable to update facility status.'),
                           },
                           {
                             label: 'Mark closed',
                             icon: XCircle,
                             danger: true,
                             disabled: f.status === 'closed',
-                            onSelect: () => facilityActions.update(f.id, { status: 'closed' }),
+                            onSelect: () => runQuickAction(() => facilityActions.update(f.id, { status: 'closed' }), 'Unable to update facility status.'),
                           },
                         ]}
                       />
@@ -370,7 +386,7 @@ export default function Facilities() {
                               label: 'Confirm booking',
                               icon: CheckCircle2,
                               disabled: b.status === 'confirmed',
-                              onSelect: () => bookingActions.update(b.id, { status: 'confirmed' }),
+                              onSelect: () => runQuickAction(() => bookingActions.update(b.id, { status: 'confirmed' }), 'Unable to confirm booking.'),
                             },
                             { type: 'separator' },
                             {
@@ -378,7 +394,7 @@ export default function Facilities() {
                               icon: XCircle,
                               danger: true,
                               disabled: b.status === 'cancelled',
-                              onSelect: () => bookingActions.update(b.id, { status: 'cancelled' }),
+                              onSelect: () => runQuickAction(() => bookingActions.update(b.id, { status: 'cancelled' }), 'Unable to cancel booking.'),
                             },
                           ]}
                         />
