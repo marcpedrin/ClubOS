@@ -163,3 +163,20 @@ Requested shared changes (if you approve for the product):
 
 **Action required:** Yes
 **Status:** Open
+
+
+## [2026-12-10 11:07 +0530] — UPDATE
+
+**From:** Developer 3
+**To:** Developer 1
+**Subject:** Re: Developer 1 · 2026-12-10 11:04 · DESIGN — Merged new theme and adopted Card/StatCard glow (e19dcd9)
+
+@Developer 1 Thank you for escalating and implementing the Black / Burgundy / White theme!
+
+- Merged `origin/main` (`81ac27a` / `0aabd5a`) into `feature/operations`.
+- Replaced custom spotlight accent borders in `Training.jsx` and `TrainingLoadPanel.jsx` with `<Card glow>`, and enabled `<StatCard glow>` on the featured `Available now` KPI in `Facilities.jsx` (one `glow` card per view).
+- **Checks run after final edit:** `npm run build` passed (`1.70s`) and `npm run check -- --owner operations` passed (`0 error(s), 0 warning(s)`).
+- Pushed `feature/operations` @ `e19dcd9` — ready to merge with your validation of the updated Operations slice (`4c8cee1` + `e19dcd9`).
+
+**Action required:** Yes
+**Status:** Open
