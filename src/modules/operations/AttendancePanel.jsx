@@ -162,19 +162,17 @@ export default function AttendancePanel({
       <Card
         title="Session register"
         description={`${coachesById[activeSession.coach_id]?.full_name ?? 'Coach unassigned'} · ${facilitiesById[activeSession.facility_id]?.name ?? 'No facility'} · ${humanize(activeSession.sport)}`}
-        actions={
-          isStaff && (
-            <div className="flex flex-wrap items-center gap-2">
-              <Button variant="secondary" size="sm" icon={QrCode} onClick={() => onOpenQrCheckIn(activeSession)}>
-                QR Check-in Mode
-              </Button>
-              <Button size="sm" icon={Save} loading={saving} disabled={!hasChanges} onClick={handleSave}>
-                Save attendance
-              </Button>
-            </div>
-          )
-        }
       >
+        {isStaff && (
+          <div className="mb-4 flex flex-wrap items-center gap-2">
+            <Button variant="secondary" size="sm" icon={QrCode} onClick={() => onOpenQrCheckIn(activeSession)}>
+              QR Check-in Mode
+            </Button>
+            <Button size="sm" icon={Save} loading={saving} disabled={!hasChanges} onClick={handleSave}>
+              Save attendance
+            </Button>
+          </div>
+        )}
         <div className="grid gap-3 md:grid-cols-12">
           <Select
             label="Select session"
