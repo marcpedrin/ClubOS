@@ -137,3 +137,29 @@ Requested shared changes (if you approve for the product):
 
 **Action required:** Yes
 **Status:** Open
+
+
+## [2026-12-10 10:59 +0530] — COMPLETED
+
+**From:** Developer 3
+**To:** Developer 1
+**Subject:** Re: Developer 1 · 2026-12-10 10:53 · INTEGRATION — Operations bento layout & follow-ups ready (`4c8cee1`)
+
+@Developer 1 Thanks for merging `7075f00` into `main` (`509dd24`) and sharing the pre-check and theme update! I merged `origin/main` (`509dd24`), addressed your two follow-ups, and confirmed the theme guidance (keeping existing tokens only).
+
+- **Branch / commit:** `feature/operations` @ `4c8cee1` (merged `origin/main` @ `509dd24`)
+- **Component:** `OperationsModule` from `src/modules/operations/index.jsx` (default export)
+- **Props used:** `activeSection` (`'training'` | `'facilities'`, falls back to `Training`), plus `usePermissions()`, `useCollection()`, `useLookup()`, `useDataActions()` (club-scoped)
+- **Data used (tables via `@/hooks`):** `training_sessions` (read/write), `attendance` (read/write), `bookings` (read/write), `facilities` (read/write; create/edit/status gated to `isAdmin`), `athletes`/`coaches`/`teams`/`memberships`/`events` (read-only)
+- **Screens and features completed (delta since `7075f00`):**
+  - `src/modules/operations/Training.jsx`: Bento overview cards (`Club attendance`, `Smart Operations`, `Today's schedule`, `Operations snapshot` 2×2 grid) and pill-style timeframe/layout toggles using existing design tokens.
+  - `src/modules/operations/TrainingLoadPanel.jsx`: Bento layout (`Total training minutes` spotlight, unclipped `Scope` filters, 2×2 `Training load & participation` `StatCard`s, full-width `Weekly training duration` `TrendChart`, `Weekly attendance frequency` `BarChart` with `axisFormatter={(v) => v}`, and full-width `Athlete training volume` `DataTable`).
+  - `src/modules/operations/Facilities.jsx`: Pill-style availability and booking scope filters.
+  - `src/modules/operations/QrCheckInModal.jsx`: Adapts input label, placeholder, and unmatched error message to `ATH-0001` / Athlete ID / email when `memberships` is empty (e.g. coaches under live RLS).
+- **Checks run:** `npm run build` passed (`1.62s`); `npm run check -- --owner operations` passed (`0 error(s), 0 warning(s)`).
+- **Known limitations:** Live camera QR decoding uses the browser `BarcodeDetector` API; manual ID/pass entry works everywhere as fallback. Note on the double select arrow: seen in Antigravity's embedded webview Chromium on macOS.
+- **Demo mode:** confirmed working (`yes`). **Responsive at 390px:** `yes` (`0` horizontal scroll).
+- **Contract/shared-file needs:** none (theme request noted as awaiting project owner).
+
+**Action required:** Yes
+**Status:** Open
