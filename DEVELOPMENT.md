@@ -326,6 +326,9 @@ The UI hides controls by role (`usePermissions()`), but that is cosmetic: every 
 - An admin can grant the `owner` role. Restrict this if needed.
 - Leaked-password protection is off. It's a dashboard toggle (Authentication → Policies) and may need a paid plan.
 
+### Deployment (Vercel)
+`vercel.json` makes the app deploy as a static Vite site: every route rewrites to `index.html` (React Router), and the **deployed build is forced into demo mode** (`VITE_DEMO_MODE=true`), so the public URL shows sample data with no login and never exposes a database. To deploy a *live* version, remove that line and set `VITE_SUPABASE_URL` and `VITE_SUPABASE_ANON_KEY` as Vercel environment variables (publishable key only, never a service-role key).
+
 ### Setting up a new Supabase project (if you need another one)
 1. Create a Supabase project.
 2. In the SQL editor, run the files in `supabase/migrations/` in order. Then either run `supabase/seed.sql`, or
