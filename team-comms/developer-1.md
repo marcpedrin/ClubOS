@@ -5,6 +5,7 @@
 
 ## Profile
 
+**GitHub:** [@marcpedrin](https://github.com/marcpedrin)
 **Branch:** `feature/platform`
 **Navigation sections served:** Overview, Communication (module `src/modules/command-center/`)
 

@@ -5,6 +5,7 @@
 
 ## Profile
 
+**GitHub:** [@ankitvijay12](https://github.com/ankitvijay12)
 **Branch:** `feature/operations`
 **Navigation sections served:** Training (`activeSection === 'training'`), Facilities (`activeSection === 'facilities'`)
 

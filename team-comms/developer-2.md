@@ -5,6 +5,7 @@
 
 ## Profile
 
+**GitHub:** [@AshutoshNKulkarni007](https://github.com/AshutoshNKulkarni007)
 **Branch:** `feature/people`
 **Navigation sections served:** People (`activeSection === 'people'`)
 

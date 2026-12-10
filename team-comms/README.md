@@ -90,12 +90,14 @@ records? Do you plan a shared `useAthleteAttendance(athleteId)` export, or shoul
 
 A **git worktree** is a second folder linked to the same repo, checked out on `main`. You can read and post messages there without switching branches, stashing or disturbing your feature work.
 
-| Developer | Feature branch | Comms file |
-|---|---|---|
-| Developer 1 | `feature/platform` | `team-comms/developer-1.md` |
-| Developer 2 | `feature/people` | `team-comms/developer-2.md` |
-| Developer 3 | `feature/operations` | `team-comms/developer-3.md` |
-| Developer 4 | `feature/intelligence` | `team-comms/developer-4.md` |
+| Developer | GitHub | Feature branch | Comms file |
+|---|---|---|---|
+| Developer 1 | @marcpedrin | `feature/platform` | `team-comms/developer-1.md` |
+| Developer 2 | @AshutoshNKulkarni007 | `feature/people` | `team-comms/developer-2.md` |
+| Developer 3 | @ankitvijay12 | `feature/operations` | `team-comms/developer-3.md` |
+| Developer 4 | @ratharva871-dotcom | `feature/intelligence` | `team-comms/developer-4.md` |
+
+Repository: https://github.com/marcpedrin/ClubOS. All four developers are admins and push directly, with no pull request required.
 
 ### 3.1 One-time setup (run from inside your `ClubOS` clone)
 

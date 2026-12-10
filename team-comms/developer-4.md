@@ -5,6 +5,7 @@
 
 ## Profile
 
+**GitHub:** [@ratharva871-dotcom](https://github.com/ratharva871-dotcom)
 **Branch:** `feature/intelligence`
 **Navigation sections served:** Performance, Competitions, Finance (owner/admin only), Club Intelligence (`activeSection` = `performance` | `competitions` | `finance` | `intelligence`)
 

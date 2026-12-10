@@ -7,6 +7,7 @@ React + Vite · Tailwind CSS v4 · Supabase (Postgres, Auth, RLS) · Recharts ·
 ## Run it
 
 ```bash
+git clone https://github.com/marcpedrin/ClubOS.git && cd ClubOS
 npm install
 npm run dev     # http://localhost:5173 (demo mode, no credentials needed)
 ```
