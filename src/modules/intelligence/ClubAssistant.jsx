@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { Bot, RotateCcw, Send, Sparkles, User } from 'lucide-react'
 import { Badge, Button, Card, Input } from '@/components/ui'
 import { formatTime } from '@/lib/format'
@@ -16,7 +16,7 @@ function makeWelcomeMessage() {
 }
 
 export default function ClubAssistant({ context, pendingPrompt, onConsumePendingPrompt }) {
-  const [messages, setMessages] = useState([makeWelcomeMessage])
+  const [messages, setMessages] = useState(() => [makeWelcomeMessage()])
   const [input, setInput] = useState('')
 
   const askQuestion = (questionText) => {
@@ -43,13 +43,11 @@ export default function ClubAssistant({ context, pendingPrompt, onConsumePending
     setInput('')
   }
 
-  // Triggered when clicking "Ask Assistant" from a Club Health Insight card
-  if (pendingPrompt) {
-    setTimeout(() => {
-      askQuestion(pendingPrompt)
-      onConsumePendingPrompt?.()
-    }, 0)
-  }
+  useEffect(() => {
+    if (!pendingPrompt) return
+    askQuestion(pendingPrompt)
+    onConsumePendingPrompt?.()
+  }, [pendingPrompt])
 
   const handleSubmit = (e) => {
     e?.preventDefault()
