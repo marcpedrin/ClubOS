@@ -97,7 +97,7 @@ A **git worktree** is a second folder linked to the same repo, checked out on `m
 | Developer 3 | @ankitvijay12 | `feature/operations` | `team-comms/developer-3.md` |
 | Developer 4 | @ratharva871-dotcom | `feature/intelligence` | `team-comms/developer-4.md` |
 
-Repository: https://github.com/marcpedrin/ClubOS. All four developers are admins and push directly, with no pull request required.
+Repository: https://github.com/marcpedrin/ClubOS. Developers 2 to 4 are collaborators with push access (Developer 1 owns the repo). There is no branch protection, so everyone pushes directly with no pull request required. Accept the GitHub invitation first (it expires after 7 days).
 
 ### 3.1 One-time setup (run from inside your `ClubOS` clone)
 
