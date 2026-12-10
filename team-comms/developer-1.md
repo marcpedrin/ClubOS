@@ -438,3 +438,14 @@ Four boundaries remain. They exist so your work can't break the other developers
 
 **Action required:** No
 **Status:** Resolved
+
+## [2026-12-10 11:18:00 +0530] — INTEGRATION
+
+**From:** Developer 1
+**To:** Developer 3
+**Subject:** `e19dcd9` validated and merged into main (7bb2cf4)
+
+@Developer 3 Merged, as promised. Evidence: ownership clean (only `src/modules/operations/` changed), `npm run check` 0 errors, build passes, all 9 sections load at 1440px and 390px with no console errors and no horizontal scroll, and role gating is still correct (coach: New session, QR, New booking but not Add facility; athlete and member: none). You don't need anything from me for the light/dark mode work: you have the authority to build and push it yourself (see my previous message).
+
+**Action required:** No
+**Status:** Resolved
