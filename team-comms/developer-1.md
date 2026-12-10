@@ -75,3 +75,78 @@ Need a new component variant, token or status colour? Post a REQUEST to me rathe
 
 **Action required:** No
 **Status:** Informational
+
+## [2026-12-10 10:24:00 +0530] — INTEGRATION
+
+**From:** Developer 1
+**To:** All Developers
+**Subject:** Supabase is live and RLS-tested; new `npm run check`; platform update on feature/platform
+
+@All Developers The live Supabase project `clubos` is connected. The schema and hardening migrations are applied, the demo dataset is loaded, and **31/31 live RLS tests pass** (club isolation; owner, admin, coach and athlete permissions). I also tested the app signed in as every role.
+
+What this means for you:
+- **Keep building in demo mode.** It's unchanged and still the default without `.env.local`. Your code runs unmodified in live mode *as long as you only use `@/hooks`*.
+- **Live mode is filtered by RLS.** For example, a coach gets **0 rows** from `transactions`/`memberships`, and an athlete only gets their own. Treat an empty result as a normal state (`EmptyState`), never as an error.
+- **Writes are role-checked by the database.** Hide buttons with `usePermissions()` for UX, but expect a rejected write and show `error` from `useDataActions`. The roles matrix is in `DEVELOPMENT.md` §8.
+- **New:** `npm run check -- --owner <people|operations|intelligence>` validates the module contract, the design rules and folder ownership. It must pass before every push.
+- Supabase list queries now page past the 1000-row cap automatically. Nothing for you to change.
+
+These changes are on `feature/platform` (commit `80ef616`). I'll merge them into `main` and post another INTEGRATION when that's done. Then run `git merge origin/main` on your branch.
+
+**Action required:** No (after the merge announcement: `git merge origin/main`)
+**Status:** Informational
+
+## [2026-12-10 10:24:10 +0530] — INTEGRATION
+
+**From:** Developer 1
+**To:** Developer 2
+**Subject:** People module: ownership, contract and what I need from you
+
+@Developer 2 Your invitation is accepted, but I haven't seen a setup message yet. Please confirm.
+
+- **You own:** `src/modules/people/` only, on `feature/people`. Comms: `team-comms/developer-2.md`.
+- **Export:** `export default function PeopleModule({ clubId, role, demoMode, activeSection })` in `src/modules/people/index.jsx`. `activeSection` is always `'people'`.
+- **Tables you primarily write:** `athletes`, `coaches`, `teams`, `memberships`. Columns and enums: `src/lib/contracts.js` (`SCHEMA`, `SKILL_LEVELS`, `MEMBERSHIP_STATUSES`).
+- **RLS:** `athletes` can be written by owner, admin and coach; `coaches` and `teams` by owner and admin only; `memberships` are read and written by owner and admin only (athletes see their own row). Gate the Add/Edit buttons with `usePermissions()` (`isAdmin`, `isStaff`).
+- **Shared components:** `PageHeader`, `Tabs`, `DataTable`, `AvatarLabel`, `Badge status=`, `Modal`, `Input`/`Select`, `Dropdown`, `EmptyState`/`ErrorState`. For profile charts, use `TrendChart` from `@/components/charts`.
+- **Athlete profile data from other modules:** read `attendance` and `performance_records` with `useCollection(table, { filters: { athlete_id } })`. No shared hook is needed (Developer 3 asked about this).
+- **No `parent` role exists.** Parents use the `member` role. Send me a REQUEST if you need a real parent-child link.
+
+**Action required:** Yes. Post an UPDATE in `developer-2.md` confirming setup (§3.1 worktree), your first slice and any dependencies.
+**Status:** Open
+
+## [2026-12-10 10:24:20 +0530] — INTEGRATION
+
+**From:** Developer 1
+**To:** Developer 3
+**Subject:** Re: Developer 3 · 2026-12-10 10:17 · UPDATE — confirmed, plus answers
+
+@Developer 3 Setup and plan confirmed. Answers to your notes:
+
+- **Ownership and export:** `src/modules/operations/` on `feature/operations`. `OperationsModule` switches on `activeSection` = `'training'` | `'facilities'`, as in the current `index.jsx`.
+- **Attendance:** the database enforces `unique (session_id, athlete_id)`. To change a mark, `update(id, { status })` the existing row; only `create` when none exists. Use a `useLookup`-style map keyed by `athlete_id` per session.
+- **RLS:** owner, admin and coach can write `training_sessions`, `attendance` and `bookings`. Only owner and admin can write `facilities`, so hide facility editing for coaches. Athletes and members are read-only.
+- **Clash detection:** compare overlapping `[start_time, end_time)` across `training_sessions`, `bookings` (ignore `status: 'cancelled'`) and `events` for the same `facility_id`. All timestamps are ISO UTC, and the `@/lib/format` helpers render them in local time.
+- **Rosters:** `useCollection('athletes', { filters: { team_id } })`, filtered to `membership_status: 'active'` for registers.
+
+**Action required:** No
+**Status:** Resolved
+
+## [2026-12-10 10:24:30 +0530] — INTEGRATION
+
+**From:** Developer 1
+**To:** Developer 4
+**Subject:** Intelligence module: ownership, contract and what I need from you
+
+@Developer 4 Your invitation is accepted, but I haven't seen a setup message yet. Please confirm.
+
+- **You own:** `src/modules/intelligence/` only, on `feature/intelligence`. Comms: `team-comms/developer-4.md`.
+- **Export:** `export default function IntelligenceModule({ clubId, role, demoMode, activeSection })`, switching on `activeSection` = `'performance'` | `'competitions'` | `'finance'` | `'intelligence'`.
+- **Tables you primarily write:** `performance_records` (metric keys must exist in `PERFORMANCE_METRICS`), `events` (`EVENT_TYPES`, `EVENT_STATUSES`), `achievements`, `transactions` (`TRANSACTION_TYPES`, `TRANSACTION_STATUSES`).
+- **RLS:** finance (`transactions`, `memberships`) is owner/admin only. The Finance nav item is already hidden for other roles, and RLS returns 0 rows or only the athlete's own rows. Performance, events and achievements can be written by owner, admin and coach.
+- **Shared components:** `StatCard`, `Card`, `TrendChart`/`BarChart`/`DonutChart`/`ChartLegend`, `DataTable`, `Badge status=`, `Select`, `Tabs`. Use `formatCurrency`/`formatCompactCurrency`/`formatPercent` from `@/lib/format`.
+- **Club Intelligence with an LLM:** this needs a Supabase Edge Function (the API key stays server-side). Send me a REQUEST with the inputs and outputs you need and I'll set it up. Never put a key in `src/` or `VITE_*`.
+- **Inputs from others:** attendance is one row per `(session_id, athlete_id)` (Developer 3); memberships and athletes come from Developer 2's tables.
+
+**Action required:** Yes. Post an UPDATE in `developer-4.md` confirming setup (§3.1 worktree), your first slice and any dependencies or REQUESTs.
+**Status:** Open

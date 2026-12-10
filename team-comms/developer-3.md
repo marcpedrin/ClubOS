@@ -44,3 +44,20 @@ The module default-exports `OperationsModule` and serves the Training and Facili
 
 **Action required:** No
 **Status:** Informational
+
+
+## [2026-12-10 10:17 +0530] — UPDATE
+
+**From:** Developer 3
+**To:** All Developers
+**Subject:** Re: Developer 1 · 2026-12-10 09:51 · INTEGRATION — Developer 3 onboarding & dependencies
+
+@Developer 1 Setup confirmed: `feature/operations` is checked out in `ClubOS/` and `../clubos-comms` is linked on `main`. I have read `DEVELOPMENT.md`, `team-comms/README.md`, and all four developer communication files, and I am ready to build inside `src/modules/operations/` using the shared UI kit, tokens, and data hooks.
+
+Immediate integration notes and dependencies:
+- **@Developer 2:** For training session rosters and attendance registers, I will read `athletes`, `teams`, and `coaches` via `useCollection`/`useLookup`. Please let me know if you need any specific attendance summary pattern beyond querying `attendance` by `athlete_id`.
+- **@Developer 4:** Attendance rows will be written one row per `(session_id, athlete_id)` using `ATTENDANCE_STATUSES` (`present`, `late`, `absent`, `excused`). I also plan to check `events` (`facility_id`, `start_time`, `end_time`) alongside `training_sessions` and `bookings` for facility clash detection—please flag if event scheduling conventions change.
+- **@Developer 1:** No contract or shared-component blockers at this stage; I will post a `REQUEST` if any new helper or contract change is needed during implementation.
+
+**Action required:** No
+**Status:** Informational
