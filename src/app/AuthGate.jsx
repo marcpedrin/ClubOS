@@ -1,31 +1,29 @@
 /**
- * Supabase-mode sign-in. Demo mode passes straight through. OWNED BY DEVELOPER 1.
+ * Sign-in gate. OWNED BY DEVELOPER 1.
+ * Live mode: login only (accounts are created by the club administrator). Local development without
+ * Supabase credentials runs on sample data and skips this gate. A production build without credentials
+ * shows a configuration error instead of silently falling back to sample data.
  */
 import { useState } from 'react'
 import { Lock, Mail } from 'lucide-react'
 import { useApp } from './AppProvider'
-import { supabase } from '@/lib/supabase'
+import { MISCONFIGURED, supabase } from '@/lib/supabase'
 import { Button, Card, EmptyState, Input, LoadingState } from '@/components/ui'
 import { Logo } from '@/components/layout'
 
 function SignIn() {
-  const [mode, setMode] = useState('signin')
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
   const [busy, setBusy] = useState(false)
-  const [message, setMessage] = useState(null)
+  const [error, setError] = useState('')
 
   const submit = async (e) => {
     e.preventDefault()
     setBusy(true)
-    setMessage(null)
-    const { error } =
-      mode === 'signin'
-        ? await supabase.auth.signInWithPassword({ email, password })
-        : await supabase.auth.signUp({ email, password })
+    setError('')
+    const { error: signInError } = await supabase.auth.signInWithPassword({ email: email.trim(), password })
     setBusy(false)
-    if (error) setMessage({ tone: 'error', text: error.message })
-    else if (mode === 'signup') setMessage({ tone: 'ok', text: 'Check your inbox to confirm your email, then sign in.' })
+    if (signInError) setError(signInError.message === 'Invalid login credentials' ? 'That email and password don’t match. Please try again.' : signInError.message)
   }
 
   return (
@@ -35,28 +33,16 @@ function SignIn() {
           <Logo />
         </div>
         <Card>
-          <h1 className="text-lg font-semibold text-fg">{mode === 'signin' ? 'Sign in to your club' : 'Create an account'}</h1>
-          <p className="mt-1 text-[13px] text-muted">Use the email your club administrator invited.</p>
+          <h1 className="text-lg font-semibold text-fg">Sign in to your club</h1>
+          <p className="mt-1 text-[13px] text-muted">Use the email and password your club administrator gave you.</p>
           <form onSubmit={submit} className="mt-6 space-y-4">
             <Input label="Email" type="email" icon={Mail} required value={email} onChange={(e) => setEmail(e.target.value)} autoComplete="email" />
-            <Input label="Password" type="password" icon={Lock} required minLength={6} value={password} onChange={(e) => setPassword(e.target.value)} autoComplete={mode === 'signin' ? 'current-password' : 'new-password'} />
-            {message && <p className={message.tone === 'error' ? 'text-xs text-danger' : 'text-xs text-success'}>{message.text}</p>}
+            <Input label="Password" type="password" icon={Lock} required value={password} onChange={(e) => setPassword(e.target.value)} autoComplete="current-password" />
+            {error && <p role="alert" className="text-xs text-danger">{error}</p>}
             <Button type="submit" loading={busy} className="w-full">
-              {mode === 'signin' ? 'Sign in' : 'Create account'}
+              Sign in
             </Button>
           </form>
-          <button
-            type="button"
-            className="mt-4 w-full cursor-pointer text-center text-[13px] text-muted hover:text-fg"
-            onClick={() => setMode(mode === 'signin' ? 'signup' : 'signin')}
-          >
-            {mode === 'signin' ? 'No account? Create one' : 'Already have an account? Sign in'}
-          </button>
-          <div className="mt-5 border-t border-line pt-4 text-center">
-            <a href="/?demo=1" className="text-[13px] font-medium text-accent hover:underline">
-              Explore the demo with sample data (no login)
-            </a>
-          </div>
         </Card>
       </div>
     </div>
@@ -65,6 +51,15 @@ function SignIn() {
 
 export function AuthGate({ children }) {
   const { demoMode, authReady, membershipsLoaded, user, clubId, membershipError, signOut } = useApp()
+  if (MISCONFIGURED) {
+    return (
+      <div className="flex min-h-screen items-center justify-center bg-canvas px-4">
+        <Card className="max-w-md">
+          <EmptyState title="The backend is not configured" description="This deployment is missing VITE_SUPABASE_URL and VITE_SUPABASE_ANON_KEY. Set them in the hosting environment and redeploy." />
+        </Card>
+      </div>
+    )
+  }
   if (demoMode) return children
   if (!authReady) return <LoadingState label="Starting CLUBOS" className="min-h-screen" />
   if (!user) return <SignIn />
@@ -75,10 +70,7 @@ export function AuthGate({ children }) {
         <Card className="max-w-md">
           <EmptyState
             title="You're not a member of any club yet"
-            description={
-              membershipError?.message ??
-              'Ask a club owner or admin to add you in club_members. See DEVELOPMENT.md, section "Supabase setup".'
-            }
+            description={membershipError?.message ?? 'Ask your club owner or administrator to add you to the club.'}
             action={<Button variant="secondary" onClick={signOut}>Sign out</Button>}
           />
         </Card>
