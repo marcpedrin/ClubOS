@@ -162,6 +162,7 @@ export function CoachModal({
           />
           <Input
             label="Phone"
+            hint="Saved on this device only"
             placeholder="+44 7700 900456"
             value={form.phone}
             onChange={(e) => setForm((p) => ({ ...p, phone: e.target.value }))}
@@ -170,6 +171,7 @@ export function CoachModal({
 
         <Input
           label="Experience & credentials"
+          hint="Saved on this device only"
           placeholder="e.g. UEFA A Licence · 8 years senior coaching"
           value={form.experience}
           onChange={(e) => setForm((p) => ({ ...p, experience: e.target.value }))}
