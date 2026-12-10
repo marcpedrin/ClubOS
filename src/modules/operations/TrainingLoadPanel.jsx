@@ -70,7 +70,7 @@ export default function TrainingLoadPanel({
           </Card>
 
           <Card title="Scope" description="Filter training volume by sport, squad or athlete">
-            <div className="grid gap-3 sm:grid-cols-3 lg:grid-cols-1 xl:grid-cols-3">
+            <div className="grid gap-3 sm:grid-cols-3 lg:grid-cols-1">
               <Select
                 label="Sport"
                 placeholder="All sports"
@@ -187,86 +187,82 @@ export default function TrainingLoadPanel({
       </Card>
 
       {/* Secondary bar chart + Athlete breakdown */}
-      <div className="grid gap-6 lg:grid-cols-12">
-        <Card
-          className="lg:col-span-5"
-          title="Weekly attendance frequency"
-          description="Attended check-ins per week"
-        >
-          <BarChart
-            data={load.weeklyTrend}
-            xKey="week"
-            series={[{ key: 'attended', name: 'Sessions attended', color: colors.info }]}
-            valueFormatter={(v) => `${v} sessions`}
-          />
-        </Card>
+      <Card
+        title="Weekly attendance frequency"
+        description="Attended check-ins per week"
+      >
+        <BarChart
+          data={load.weeklyTrend}
+          xKey="week"
+          series={[{ key: 'attended', name: 'Sessions attended', color: colors.info }]}
+          valueFormatter={(v) => `${v} sessions`}
+        />
+      </Card>
 
-        <Card
-          className="lg:col-span-7"
-          title="Athlete training volume"
-          description="Click an athlete row to focus the charts and metrics on that individual."
-          padding="none"
-        >
-          <DataTable
-            rows={load.athleteRows}
-            emptyIcon={Users}
-            emptyTitle="No attendance records in this window"
-            onRowClick={(row) => setAthleteId((prev) => (prev === row.id ? '' : row.id))}
-            initialSort={{ key: 'totalMinutes', dir: 'desc' }}
-            columns={[
-              {
-                key: 'full_name',
-                header: 'Athlete',
-                sortable: true,
-                render: (row) => (
-                  <AvatarLabel
-                    name={row.full_name}
-                    src={row.avatar_url}
-                    secondary={teamsById[row.team_id]?.name ?? humanize(row.sport)}
-                  />
-                ),
-              },
-              {
-                key: 'sessionsAttended',
-                header: 'Attended',
-                align: 'right',
-                sortable: true,
-                render: (row) => `${row.sessionsAttended}/${row.recordedTotal}`,
-              },
-              {
-                key: 'totalMinutes',
-                header: 'Total min',
-                align: 'right',
-                sortable: true,
-                render: (row) => `${formatNumber(row.totalMinutes)} min`,
-              },
-              {
-                key: 'weeklyAvgMinutes',
-                header: 'Weekly avg',
-                align: 'right',
-                sortable: true,
-                hideOnMobile: true,
-                render: (row) => `${formatNumber(row.weeklyAvgMinutes)} min`,
-              },
-              {
-                key: 'frequencyPerWeek',
-                header: 'Freq',
-                align: 'right',
-                sortable: true,
-                hideOnMobile: true,
-                render: (row) => `${row.frequencyPerWeek}/wk`,
-              },
-              {
-                key: 'attendanceRate',
-                header: 'Att. %',
-                align: 'right',
-                sortable: true,
-                render: (row) => (row.attendanceRate != null ? formatPercent(row.attendanceRate) : '—'),
-              },
-            ]}
-          />
-        </Card>
-      </div>
+      <Card
+        title="Athlete training volume"
+        description="Click an athlete row to focus the charts and metrics on that individual."
+        padding="none"
+      >
+        <DataTable
+          rows={load.athleteRows}
+          emptyIcon={Users}
+          emptyTitle="No attendance records in this window"
+          onRowClick={(row) => setAthleteId((prev) => (prev === row.id ? '' : row.id))}
+          initialSort={{ key: 'totalMinutes', dir: 'desc' }}
+          columns={[
+            {
+              key: 'full_name',
+              header: 'Athlete',
+              sortable: true,
+              render: (row) => (
+                <AvatarLabel
+                  name={row.full_name}
+                  src={row.avatar_url}
+                  secondary={teamsById[row.team_id]?.name ?? humanize(row.sport)}
+                />
+              ),
+            },
+            {
+              key: 'sessionsAttended',
+              header: 'Attended',
+              align: 'right',
+              sortable: true,
+              render: (row) => `${row.sessionsAttended}/${row.recordedTotal}`,
+            },
+            {
+              key: 'totalMinutes',
+              header: 'Total minutes',
+              align: 'right',
+              sortable: true,
+              render: (row) => `${formatNumber(row.totalMinutes)} min`,
+            },
+            {
+              key: 'weeklyAvgMinutes',
+              header: 'Weekly avg',
+              align: 'right',
+              sortable: true,
+              hideOnMobile: true,
+              render: (row) => `${formatNumber(row.weeklyAvgMinutes)} min`,
+            },
+            {
+              key: 'frequencyPerWeek',
+              header: 'Frequency',
+              align: 'right',
+              sortable: true,
+              hideOnMobile: true,
+              render: (row) => `${row.frequencyPerWeek}/wk`,
+            },
+            {
+              key: 'attendanceRate',
+              header: 'Attendance %',
+              align: 'right',
+              sortable: true,
+              render: (row) => (row.attendanceRate != null ? formatPercent(row.attendanceRate) : '—'),
+            },
+          ]}
+        />
+      </Card>
     </div>
   )
 }
