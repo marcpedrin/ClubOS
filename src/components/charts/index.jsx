@@ -57,7 +57,7 @@ function LegendText(value) {
 export function TrendChart({ data, xKey, series, height = 260, valueFormatter, axisFormatter = valueFormatter, yDomain, showLegend = series.length > 1 }) {
   return (
     <ResponsiveContainer width="100%" height={height}>
-      <AreaChart data={data} margin={{ top: 8, right: 8, left: 0, bottom: 0 }}>
+      <AreaChart data={data} margin={{ top: 16, right: 8, left: 0, bottom: 0 }}>
         <defs>
           {series.map((s, i) => (
             <linearGradient key={s.key} id={`fill-${s.key}`} x1="0" y1="0" x2="0" y2="1">
@@ -110,7 +110,7 @@ export function BarChart({ data, xKey, series, height = 260, stacked = false, va
   const vertical = layout === 'vertical'
   return (
     <ResponsiveContainer width="100%" height={height}>
-      <RBarChart data={data} layout={layout} margin={{ top: 8, right: 8, left: 0, bottom: 0 }} barGap={4}>
+      <RBarChart data={data} layout={layout} margin={{ top: 16, right: 8, left: 0, bottom: 0 }} barGap={4}>
         <CartesianGrid stroke={colors.line} vertical={vertical} horizontal={!vertical} />
         {vertical ? (
           <>
