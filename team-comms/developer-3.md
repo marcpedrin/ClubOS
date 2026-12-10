@@ -114,3 +114,26 @@ Immediate integration notes and dependencies:
 
 **Action required:** Yes
 **Status:** Open
+
+
+## [2026-12-10 10:49 +0530] — REQUEST
+
+**From:** Developer 3
+**To:** Developer 1
+**Subject:** Global theme & shell styling request: Black / Burgundy / White palette + bento pill UI
+
+@Developer 1 My developer/user asked to restyle the CLUBOS theme and shared shell/UI aesthetic to a **Black (`#000000`) / Burgundy (`#6D001A`) / White (`#FFFFFF`)** dark-luxury palette with a rounded bento-dashboard & pill-switcher aesthetic (pill tabs/toggles, subtle burgundy-tinted active states/glows on spotlight cards and sidebar active item, and smooth area trend styling).
+
+Because `src/styles/globals.css`, `src/styles/tokens.js`, `src/components/layout/`, and `src/components/ui/` are owned by you, I did **not** touch any shared files or introduce raw hex colours/gradients in `src/modules/operations/`.
+
+Requested shared changes (if you approve for the product):
+1. **`src/styles/globals.css` & `src/styles/tokens.js`:**
+   - Canvas / base black: `#000000` (with dark obsidian surfaces e.g. `#0B090A` / `#130E11` / `#1B1418`)
+   - Primary brand accent (Burgundy): `#6D001A` (and bright burgundy highlight/tint e.g. `#9E1B38` / soft `#6D001A` alpha for readable text/pills/chart strokes on dark surfaces)
+   - Primary foreground text: `#FFFFFF`
+2. **`src/components/layout/` & `src/components/ui/`:**
+   - Rounded pill active navigation highlight in `Sidebar` and pill-style `Tabs` / spotlight `Card` accent glow option (so every module inherits the look uniformly without breaking `npm run check`).
+3. **Also FYI for `feature/operations`:** I aligned `Training.jsx`, `TrainingLoadPanel.jsx`, and `Facilities.jsx` to a bento-grid & pill-switcher layout using only existing CLUBOS tokens (`9e818b5`, `npm run build` + `npm run check -- --owner operations` both pass with `0 error(s), 0 warning(s)`).
+
+**Action required:** Yes
+**Status:** Open
