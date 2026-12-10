@@ -24,7 +24,7 @@ import { humanize } from '@/lib/utils'
 const EMPTY_FORM = { title: '', body: '', audience: 'all', pinned: false }
 
 export default function Communication() {
-  const { user } = useApp()
+  const { user, demoMode } = useApp()
   const { isStaff, isAdmin } = usePermissions()
   const [audience, setAudience] = useState('all-messages')
   const [composeOpen, setComposeOpen] = useState(false)
@@ -55,7 +55,7 @@ export default function Communication() {
       ...form,
       title: form.title.trim(),
       body: form.body.trim(),
-      author_id: null,
+      author_id: demoMode ? null : user?.id,
       author_name: user?.full_name ?? 'Club Office',
       published_at: new Date().toISOString(),
     })

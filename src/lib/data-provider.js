@@ -27,6 +27,9 @@ import { buildDemoData } from './demo-data.js'
 import { supabase, DEMO_MODE } from './supabase.js'
 import { TABLES } from './contracts.js'
 
+/** Rows per request in Supabase mode (PostgREST's default max-rows is 1000). */
+const PAGE_SIZE = 1000
+
 /** Tables that are not scoped by club_id. */
 const UNSCOPED = new Set([TABLES.clubs, TABLES.profiles])
 
@@ -147,12 +150,22 @@ export function createSupabaseAdapter(client) {
     subscribe,
     async list(table, { clubId, filters = {}, orderBy, ascending = true, limit } = {}) {
       assertTable(table)
-      let query = client.from(table).select('*')
-      if (clubId && !UNSCOPED.has(table)) query = query.eq('club_id', clubId)
-      query = applyFilters(query, filters)
-      if (orderBy) query = query.order(orderBy, { ascending })
-      if (limit) query = query.limit(limit)
-      return unwrap(await query)
+      const build = () => {
+        let query = client.from(table).select('*')
+        if (clubId && !UNSCOPED.has(table)) query = query.eq('club_id', clubId)
+        query = applyFilters(query, filters)
+        // Stable order so pages don't overlap; `id` breaks ties.
+        query = orderBy ? query.order(orderBy, { ascending }).order('id') : query.order('id')
+        return query
+      }
+      if (limit) return unwrap(await build().limit(limit))
+      // PostgREST caps responses (1000 rows by default), so page until a short page comes back.
+      const rows = []
+      for (let from = 0; ; from += PAGE_SIZE) {
+        const page = unwrap(await build().range(from, from + PAGE_SIZE - 1))
+        rows.push(...page)
+        if (page.length < PAGE_SIZE) return rows
+      }
     },
     async get(table, id) {
       assertTable(table)

@@ -21,6 +21,8 @@ export function AppProvider({ children }) {
   const [clubId, setClubId] = useState(DEMO_MODE ? DEMO_DEFAULT_CLUB_ID : null)
   const [demoRole, setDemoRole] = useState('admin')
   const [membershipError, setMembershipError] = useState(null)
+  // Supabase mode: true once the signed-in user's club memberships have been fetched.
+  const [membershipsLoaded, setMembershipsLoaded] = useState(DEMO_MODE)
 
   // Supabase auth session
   useEffect(() => {
@@ -35,23 +37,32 @@ export function AppProvider({ children }) {
 
   // Clubs the signed-in user belongs to (RLS returns only their own memberships)
   useEffect(() => {
-    if (DEMO_MODE || !session) return
+    if (DEMO_MODE) return
+    if (!session) {
+      setMemberships([])
+      setClubId(null)
+      setMembershipsLoaded(false)
+      return
+    }
     let cancelled = false
+    setMembershipsLoaded(false)
     supabase
       .from('club_members')
       .select('role, club:clubs(*)')
       .eq('user_id', session.user.id)
       .then(({ data, error }) => {
         if (cancelled) return
+        setMembershipsLoaded(true)
         if (error) return setMembershipError(error)
+        setMembershipError(null)
         const rows = (data || []).filter((m) => m.club)
         setMemberships(rows)
-        setClubId((current) => current ?? rows[0]?.club.id ?? null)
+        setClubId((current) => (rows.some((m) => m.club.id === current) ? current : (rows[0]?.club.id ?? null)))
       })
     return () => {
       cancelled = true
     }
-  }, [session])
+  }, [session?.user?.id])
 
   const signOut = useCallback(async () => {
     if (!DEMO_MODE) await supabase.auth.signOut()
@@ -69,6 +80,7 @@ export function AppProvider({ children }) {
     return {
       demoMode: DEMO_MODE,
       authReady,
+      membershipsLoaded,
       user,
       clubs: memberships.map((m) => m.club),
       club: active?.club ?? null,
@@ -80,7 +92,7 @@ export function AppProvider({ children }) {
       membershipError,
       signOut,
     }
-  }, [authReady, session, memberships, clubId, demoRole, membershipError, signOut])
+  }, [authReady, membershipsLoaded, session, memberships, clubId, demoRole, membershipError, signOut])
 
   return <AppContext.Provider value={value}>{children}</AppContext.Provider>
 }

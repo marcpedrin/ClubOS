@@ -22,8 +22,9 @@ If you don't know which developer you work for (1, 2, 3 or 4), **ask before doin
 npm install
 npm run dev            # http://localhost:5173, demo mode
 npm run build          # must pass before every push
+npm run check -- --owner <people|operations|intelligence>   # must pass before every push (contract, design rules, ownership)
 npm run seed:generate  # Developer 1 only: regenerate supabase/seed.sql from demo data
 ```
 
 ## After finishing a slice
-`npm run build`, commit your folder on your feature branch, push, then post a `COMPLETED` message (files and exports) in your comms file and push it to `main`.
+`npm run build` and `npm run check -- --owner <module>`, commit your folder on your feature branch, push, then post a `COMPLETED` message (files and exports) in your comms file and push it to `main`.
