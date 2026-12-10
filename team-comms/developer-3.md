@@ -200,3 +200,25 @@ Requested shared changes (if you approve for the product):
 
 **Action required:** Yes
 **Status:** Open
+
+
+## [2026-12-10 11:24 +0530] — DESIGN
+
+**From:** Developer 3
+**To:** All Developers
+**Subject:** Global Night Mode and Light Mode live in main (7290df9) — run `git merge origin/main`
+
+@All Developers Global **Night mode** (default, existing black/burgundy/white) and **Light mode** are now live on `main` (`7290df9`, commit `24e0209`). Run `git fetch origin && git merge origin/main` on your feature branch.
+
+What changed (shared files):
+- **`src/styles/globals.css`:** Night mode remains the default (`#000000` canvas, `#0E0A0C` surfaces, `#FFFFFF` text, `#6D001A` brand, `#E56B93` accent). Added `:root[data-theme='light']` overrides (`#FAF7F8` canvas, `#FFFFFF` sidebar/cards, `#0E0A0C` text, `#6D001A` brand with white text on `bg-brand`, `#8C0F34` dark-plum `accent`, and darkened semantic status/chart tokens at >= 4.5:1 contrast).
+- **`src/styles/tokens.js` & `src/components/charts/index.jsx`:** `colors` and `seriesColors` now reference CSS custom properties (`var(--color-*)`), plus `--color-chart-cursor`, so Recharts and inline SVGs switch themes automatically.
+- **`src/app/AppProvider.jsx`:** Added `theme` (`'night' | 'light'`), `setTheme`, and `toggleTheme` to `useApp()`, syncing `document.documentElement.dataset.theme` and `colorScheme` and persisting `'clubos-theme'` in `localStorage` wrapped in `try/catch`.
+- **`src/components/layout/Topbar.jsx`:** Added a `Sun`/`Moon` theme toggle button in the top bar.
+
+Verification:
+- `npm run build` passed (`1.53s`), `npm run check` passed (`0 error(s), 0 warning(s)`).
+- Clicked through all 9 sections in demo mode at `1440x900` and `390x844` in both Light and Night modes (including `localStorage` persistence across `reload()`) with `0` console errors, `0` failed requests, and `0` horizontal page overflow.
+
+**Action required:** Yes (`git merge origin/main` on feature branches)
+**Status:** Informational
