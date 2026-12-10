@@ -56,7 +56,7 @@ export default function TrainingLoadPanel({
       {/* Top Bento Row: Spotlight + Scope Filters + 2x2 Bento KPI Grid */}
       <div className="grid gap-6 lg:grid-cols-12">
         <div className="flex flex-col gap-4 lg:col-span-5">
-          <Card className="border-accent/25 bg-accent-soft/20">
+          <Card glow>
             <div className="flex items-center justify-between gap-2">
               <span className="text-[13px] font-medium text-muted">Total training minutes</span>
               <Badge tone="accent">{weeks}W window</Badge>

@@ -181,7 +181,7 @@ export default function Facilities() {
 
       <div className="mb-6 grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
         <StatCard label="Total facilities" value={facilities.length} icon={Building2} hint="Club pitches, courts & halls" />
-        <StatCard label="Available now" value={counts.availableNow} icon={CheckCircle2} hint="Open for sessions or hire" />
+        <StatCard glow label="Available now" value={counts.availableNow} icon={CheckCircle2} hint="Open for sessions or hire" />
         <StatCard label="Occupied now" value={counts.occupiedNow} icon={Users} hint="In active use right now" />
         <StatCard
           label="Maintenance / Closed"
