@@ -42,6 +42,7 @@ Most feature work should be done in demo mode. To force it while `.env.local` ex
 Rules:
 - Only edit files inside folders you own. Anything else is a **REQUEST** to Developer 1 through `team-comms/`.
 - Only Developer 1 edits `App.jsx`, `routes.jsx`, `navigation.js`, global styles, shared components, Supabase setup, demo data, the data provider, contracts, migrations and `package.json`.
+- **Exception (project owner's decision, 10 Dec 2026): Developer 3 is design-system co-maintainer with admin-level authority.** Developer 3 may change `src/styles/`, `src/components/` (including charts), `src/app/AppProvider.jsx` and the Topbar, and may push validated changes straight to `main` (run build, `npm run check` and a click-through of all 9 sections first, then announce in `team-comms/`). Still Developer 1 only: `supabase/`, contracts, data provider, demo data, routing and navigation, `package.json`, secrets and repository settings.
 - Need a new dependency? Ask Developer 1. Don't run `npm install <pkg>` on your branch.
 - Module-local components (for example `src/modules/people/AthleteDrawer.jsx`) are fine. If something would help everyone, ask Developer 1 to promote it into `src/components/ui/`.
 
