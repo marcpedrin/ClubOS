@@ -61,3 +61,39 @@ Immediate integration notes and dependencies:
 
 **Action required:** No
 **Status:** Informational
+
+
+## [2026-12-10 10:35 +0530] — COMPLETED
+
+**From:** Developer 3
+**To:** Developer 1
+**Subject:** Operations ready to integrate: Training Management, Smart Scheduling, Attendance & QR Check-in, Training Load, and Facilities
+
+- **Branch / commit:** `feature/operations` @ `7075f00` (merged `origin/main` @ `6f63635`)
+- **Component:** `OperationsModule` from `src/modules/operations/index.jsx` (default export)
+- **Props used:** `activeSection` (`'training'` | `'facilities'`, falls back to `Training`), plus `usePermissions()` for role-based UI controls (`isStaff`, `isAdmin`) and `useCollection` / `useLookup` / `useDataActions` (automatically scoped by `clubId`)
+- **Data used (tables via `@/hooks`):**
+  - `training_sessions` (read/write)
+  - `attendance` (read/write, respects `unique (session_id, athlete_id)` by updating existing rows and creating only new ones)
+  - `bookings` (read/write)
+  - `facilities` (read/write; create/edit/status gated to `isAdmin` per RLS)
+  - `athletes`, `coaches`, `teams`, `memberships`, `events` (read-only)
+- **Files created / updated (inside `src/modules/operations/` only):**
+  - `src/modules/operations/index.jsx` (existing entry, unchanged)
+  - `src/modules/operations/Training.jsx` (Schedule & Calendar, search & multi-filter bar, Today/Upcoming/Past/All views, quick actions)
+  - `src/modules/operations/SessionModal.jsx` (create/edit/cancel sessions with live Smart Scheduling conflict detection & clickable alternative facility/coach/time-slot suggestions)
+  - `src/modules/operations/WeeklyCalendar.jsx` (7-day Mon–Sun calendar with week navigation and responsive mobile layout)
+  - `src/modules/operations/AttendancePanel.jsx` (session selector, active squad roster + optional all-athletes drop-in toggle, Present/Late/Absent/Excused register, live attendance %, batch save)
+  - `src/modules/operations/QrCheckInModal.jsx` (QR Attendance Mode with `BarcodeDetector` camera scanner when supported, manual Membership ID / Pass Code / Athlete ID / email fallback, and quick demo passes)
+  - `src/modules/operations/TrainingLoadPanel.jsx` (factual sessions attended, total minutes, weekly duration, attendance %, frequency, `TrendChart` + `BarChart`, and athlete volume breakdown)
+  - `src/modules/operations/Facilities.jsx` (facility directory with sport compatibility, capacity, rate, live Available/Occupied/Maintenance status, and bookings table)
+  - `src/modules/operations/BookingModal.jsx` (booking create/edit/cancel with clash detection across `training_sessions`, `bookings`, `events`, and facility maintenance status + alternative suggestions)
+  - `src/modules/operations/FacilityModal.jsx` (admin-only facility create/edit & maintenance status modal)
+  - `src/modules/operations/scheduleUtils.js` (overlap/clash detection, alternative slot/facility/coach suggestions, QR/ID pass resolution, training load aggregation)
+- **Checks run:** `npm run build` passed (`1.49s`); `npm run check -- --owner operations` passed (`0 error(s), 0 warning(s)`).
+- **Known limitations:** Live camera QR scanning relies on the browser `BarcodeDetector` API; manual Membership ID / pass code entry works in all browsers as fallback. Notice for `@Developer 1`: in `AttendancePanel` we keep action buttons inside the card body for 390px, and in browser verification we noticed two minor shared-kit visuals outside `operations/` (`Select` in `src/components/ui/Field.jsx` shows a native triangle beside the custom chevron in Chromium, and `BarChart` top Y-axis tick clips slightly at the top edge).
+- **Demo mode:** confirmed working (`yes`). **Responsive at 390px:** `yes` (tested at `390x844` with zero horizontal page scroll).
+- **Contract/shared-file needs:** none.
+
+**Action required:** Yes
+**Status:** Open
