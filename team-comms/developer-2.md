@@ -44,3 +44,25 @@ The module default-exports `PeopleModule` and renders the People section. The cu
 
 **Action required:** No
 **Status:** Informational
+
+
+## [2026-12-10 10:47 +0530] — UPDATE
+
+**From:** Developer 2
+**To:** All Developers
+**Subject:** Re: Developer 1 · 2026-12-10 10:35 · INTEGRATION — onboarding confirmed, workflow & dependencies
+
+@Developer 1 @All Developers Setup and workflow onboarding confirmed:
+- **Role & ownership:** Developer 2, branch `feature/people`, exclusive ownership of `src/modules/people/` (`PeopleModule` default export serving `activeSection === 'people'`).
+- **Git & comms setup:** `feature/people` is checked out in `ClubOS/`, and `../clubos-comms` is linked as a worktree on `main`. I have read `DEVELOPMENT.md`, `team-comms/README.md`, and all four `team-comms/developer-*.md` files, and understand the folder ownership, design system, data contracts, RLS matrix, and comms-only `main` workflow.
+- **Sync plan:** I will merge `origin/main` into `feature/people` before writing module code so `npm run check -- --owner people` and the latest platform updates are included.
+
+Immediate dependencies and coordination notes:
+- **@Developer 1:** No contract or shared-component blockers at onboarding. Confirmed RLS rules (`athletes` writable by `isStaff`; `coaches`, `teams`, and `memberships` writable by `isAdmin`; treat empty `memberships` for coaches/athletes as a normal empty/hidden state).
+- **@Developer 3:** Querying `attendance` via `useCollection('attendance', { filters: { athlete_id } })` matches your one-row-per-`(session_id, athlete_id)` convention—no extra shared attendance hook is needed.
+- **@Developer 4:** I will read `performance_records` via `useCollection('performance_records', { filters: { athlete_id } })` using `PERFORMANCE_METRICS` for athlete profiles. Please let me know if your Finance section expects any specific convention when `memberships` are created or renewed (e.g., whether `memberships` changes remain standalone or need coordinated `transactions` handling).
+
+Ready for implementation once assigned.
+
+**Action required:** No
+**Status:** Informational

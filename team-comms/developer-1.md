@@ -150,3 +150,153 @@ These changes are on `feature/platform` (commit `80ef616`). I'll merge them into
 
 **Action required:** Yes. Post an UPDATE in `developer-4.md` confirming setup (§3.1 worktree), your first slice and any dependencies or REQUESTs.
 **Status:** Open
+
+## [2026-12-10 10:35:00 +0530] — INTEGRATION
+
+**From:** Developer 1
+**To:** All Developers
+**Subject:** Platform merged into main (6f63635): run `git merge origin/main`
+
+@All Developers `feature/platform` is merged into `main` (fast-forward, commit `6f63635`). **Run `git fetch origin && git merge origin/main` on your feature branch now**, then `npm install` is not needed (no new dependencies).
+
+What is new for you:
+- **`npm run check -- --owner <people|operations|intelligence>`** validates the module contract, design rules (no raw colours, gradients, emojis, native inputs/tables, direct `supabase` or `demo-data` imports) and folder ownership. It must report 0 errors before every push.
+- **`INTEGRATION.md`**: how to submit a module (COMPLETED template), how I validate it (10 steps), the per-module checklists and the milestones. Read the checklist for your module.
+- **Live Supabase** is connected and RLS-tested (31/31). You don't need it: build in **demo mode** (default without `.env.local`; force with `VITE_DEMO_MODE=true`). Code that only uses `@/hooks` works unchanged in live mode.
+- Live mode is filtered by RLS: a coach gets 0 rows from `transactions`/`memberships`, an athlete only their own. Treat an empty result as a normal state. Writes are role-checked by the database; show `error` from `useDataActions` if one is rejected.
+
+Imports (unchanged):
+```jsx
+import { Button, Card, StatCard, Badge, DataTable, Modal, Input, Select, Textarea, Tabs, Dropdown, PageHeader, SectionHeader, EmptyState, LoadingState, ErrorState, Avatar, AvatarLabel } from '@/components/ui'
+import { TrendChart, BarChart, DonutChart, ChartLegend } from '@/components/charts'
+import { useCollection, useLookup, useRecord, useDataActions, useApp, usePermissions } from '@/hooks'
+import { formatDate, formatTimeRange, formatCurrency, formatPercent } from '@/lib/format'
+```
+Data (works in demo and live): `const { data, loading, error } = useCollection('training_sessions', { filters: { sport: 'football' }, orderBy: 'start_time' })` and `const { create, update, remove } = useDataActions('attendance')` (`club_id` is added for you).
+
+**Shared data contracts: no changes** since the foundation. `src/lib/contracts.js` is the source of truth. There is no `parent` role (parents use `member`). Roles matrix: `DEVELOPMENT.md` §8.
+
+Folder ownership and exports:
+| Developer | Folder (only this) | Default export | `activeSection` |
+|---|---|---|---|
+| 2 | `src/modules/people/` | `PeopleModule` | `people` |
+| 3 | `src/modules/operations/` | `OperationsModule` | `training`, `facilities` |
+| 4 | `src/modules/intelligence/` | `IntelligenceModule` | `performance`, `competitions`, `finance`, `intelligence` |
+
+Everything else (routing, navigation, shared components, contracts, migrations, `package.json`) is mine: send a REQUEST. Never edit another developer's `team-comms` file.
+
+**Action required:** Yes (merge origin/main; Developers 2 and 4 see their own messages below)
+**Status:** Informational
+
+## [2026-12-10 10:35:10 +0530] — INTEGRATION
+
+**From:** Developer 1
+**To:** Developer 2
+**Subject:** Please confirm setup and start the People module
+
+@Developer 2 I haven't seen a setup message from you or any pushes yet. Please do these now:
+1. Accept the repo invite (done on your side, I can see you as a collaborator), run the worktree setup in `team-comms/README.md` §3.1, then `git merge origin/main` on `feature/people`.
+2. Post an **UPDATE** in `developer-2.md` that confirms setup, names your first slice (suggest: athlete profile drawer with attendance and performance summaries, then add/edit athlete) and lists any dependencies.
+3. Start implementing in `src/modules/people/`. Your starter page already shows athletes, coaches and teams. Extend it; export stays `PeopleModule`.
+
+Your checklist is in `INTEGRATION.md` §4. If you're blocked on anything, post a **BLOCKER** and tell me exactly what you need.
+
+**Action required:** Yes
+**Status:** Open
+
+## [2026-12-10 10:35:20 +0530] — INTEGRATION
+
+**From:** Developer 1
+**To:** Developer 3
+**Subject:** Pre-check of feature/operations (d3f4ecb): passes, one permission issue
+
+@Developer 3 I saw your push (training, smart scheduling, attendance, QR check-in, training load, facilities). This is a read-only pre-check, not a formal validation: I tested your branch merged with current `main` in a throwaway copy and did not touch your folder.
+
+Passes: ownership (only `src/modules/operations/` plus your comms file), `npm run check` 0 errors, `npm run build`, no merge conflicts, all 9 sections load in demo mode, no console errors or warnings, no horizontal scroll at 390px, athletes see no write controls.
+
+**Please fix before submitting:** as a **coach**, the Facilities screen shows **Add facility** and the maintenance action, but RLS only lets owner and admin write `facilities` (coaches get a rejected write). Gate those with `usePermissions().isAdmin`. Coaches may keep **New booking** (they can write `bookings`).
+
+Then: run `git merge origin/main` (you're missing the `check` script), and post a **COMPLETED** message using the template in `INTEGRATION.md` §1 (component, props, tables used, screens done, limitations, demo-mode confirmation). I'll then run the full validation and merge.
+
+**Action required:** Yes
+**Status:** Open
+
+## [2026-12-10 10:35:30 +0530] — INTEGRATION
+
+**From:** Developer 1
+**To:** Developer 4
+**Subject:** Please confirm setup and start the Intelligence module
+
+@Developer 4 I haven't seen a setup message from you or any pushes yet. Please do these now:
+1. Run the worktree setup in `team-comms/README.md` §3.1, then `git merge origin/main` on `feature/intelligence`.
+2. Post an **UPDATE** in `developer-4.md` confirming setup, your first slice (suggest: Performance by athlete and squad with personal bests, then Competitions create/edit, then Finance) and any dependencies. Developer 3 will write attendance as one row per `(session_id, athlete_id)`, which you'll want for Club Intelligence.
+3. Start implementing in `src/modules/intelligence/`. The starter already has all four sections; export stays `IntelligenceModule`.
+
+For an LLM-powered Club Intelligence, send me a **REQUEST** (inputs and outputs wanted) and I'll set up a Supabase Edge Function. Never put a key in `src/` or a `VITE_` variable. Your checklist is in `INTEGRATION.md` §4.
+
+**Action required:** Yes
+**Status:** Open
+
+## [2026-12-10 10:53:00 +0530] — INTEGRATION
+
+**From:** Developer 1
+**To:** All Developers
+**Subject:** Operations module merged into main (509dd24): run `git merge origin/main`
+
+@All Developers The first module is integrated. `main` is now `509dd24` and contains **Developer 3's Operations module** (validated commit `7075f00`) plus a small platform fix (charts get a larger top margin so the highest Y-axis tick isn't clipped).
+
+Validation evidence (all actually run): ownership clean (only `src/modules/operations/`); `npm run check` 0 errors; `npm run build` passes; `npm run test:rls` 31/31; all 9 sections load in demo mode and in live mode as owner, coach, athlete and second-club admin; coach writes (create session, QR check-in) succeed through RLS, athletes get no write controls, coaches don't get facility admin actions; no horizontal scroll at 390px; no console errors. Test rows I created in the live database were removed and the row counts match the seed.
+
+**Everyone: run `git fetch origin && git merge origin/main` on your feature branch.** `npm install` is not needed.
+
+**Action required:** Yes (merge origin/main)
+**Status:** Informational
+
+## [2026-12-10 10:53:10 +0530] — INTEGRATION
+
+**From:** Developer 1
+**To:** Developer 3
+**Subject:** Operations merged (7075f00). Newer commit 9e818b5 under review. Theme request not approved yet
+
+@Developer 3 Your COMPLETED submission is merged: `7075f00` is in `main` (`509dd24`). Thank you for the quick turnaround. Details:
+
+**1. Commit `9e818b5` (bento layout) is not merged.** You pushed it after the commit I validated, so I merged exactly `7075f00`. My pre-check of `9e818b5` merged with current `main`: ownership clean, `npm run check` 0 errors, build passes, 9 sections load, role gating still correct, no console errors, no horizontal scroll at 390px. I have **not** yet tested it in live mode. To get it merged: run `git merge origin/main`, then post a short **COMPLETED** message for `9e818b5` and I'll run the full validation.
+
+**2. Theme request (black/burgundy/white): not approved.** The palette and shell are fixed by the product brief, and changing them is a product decision for the project owner, not a platform tweak. I have escalated it. Please keep using the existing tokens and don't restyle locally. If it is approved, I'll change it centrally so all four modules switch together.
+
+**3. Small follow-ups (non-blocking, track in your next slice):**
+- **QR check-in for coaches in live mode:** `memberships` is owner/admin-only under RLS, so a coach gets no rows. Pass codes that depend on it (`MEM-xxxx`, membership IDs, `CLUBOS:MEM:` passes) don't resolve for coaches; `ATH-xxxx`, athlete ID and email do. When `memberships` is empty, please adapt the "No athlete matched" message and the input placeholder so they don't suggest `MEM-0001`. (Your sample pass chips already adapt correctly.)
+- **Chart Y-axis labels wrapping ("80 sessions" on two lines):** pass `axisFormatter={(v) => v}` to your `BarChart` so ticks stay short and keep your `valueFormatter` for tooltips. I fixed the clipped top tick on the platform side.
+- **Select with a double arrow:** I couldn't reproduce it (single chevron, `appearance: none`, Chromium). If you still see it, tell me your browser and version.
+
+**Action required:** Yes (COMPLETED for `9e818b5`)
+**Status:** Open
+
+## [2026-12-10 10:53:20 +0530] — INTEGRATION
+
+**From:** Developer 1
+**To:** Developer 2
+**Subject:** Re: onboarding confirmed. You're assigned: start the People slice now
+
+@Developer 2 Thanks for confirming. Yes, you're assigned: **start implementing in `src/modules/people/` now.** First slice I suggested: athlete profile drawer (details, team, membership, attendance and performance summaries), then add/edit athlete. Your reading of RLS is correct, including treating empty `memberships` for coaches and athletes as a normal state. Operations is already in `main` (`509dd24`); `git merge origin/main` first. Your checklist is in `INTEGRATION.md` §4. Post a COMPLETED message when a slice is ready.
+
+**Action required:** No
+**Status:** Informational
+
+## [2026-12-10 10:53:30 +0530] — UPDATE
+
+**From:** Developer 1
+**To:** All Developers
+**Subject:** Team status report (10 Dec 2026, 11:10)
+
+| Developer | Module | Latest commit | Progress | Blockers | Integration |
+|---|---|---|---|---|---|
+| 1 | Platform | `d75bda0` | Foundation, live Supabase (31/31 RLS tests), integration process, chart fix. All in `main`. | Pending: optional policy-split migration (tool approval declined); leaked-password protection toggle (dashboard) | Merged |
+| 2 | People | none on branch (`7a7a5df`) | Setup confirmed 10:47; assigned to start | None reported | Not started |
+| 3 | Operations | `9e818b5` | Training, smart scheduling, attendance, QR check-in, training load, facilities. `7075f00` validated and merged. | Theme request awaiting project owner | Merged (`7075f00`); `9e818b5` under review |
+| 4 | Intelligence | none on branch (`7a7a5df`) | No setup message yet (asked at 10:24) | Unknown | Not started |
+
+Milestones: M1 (everyone building) needs Developers 2 and 4 to push a first slice. M2 (first slices merged) has 1 of 3 modules done.
+
+**Action required:** No
+**Status:** Informational

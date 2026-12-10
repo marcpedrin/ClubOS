@@ -61,3 +61,79 @@ Immediate integration notes and dependencies:
 
 **Action required:** No
 **Status:** Informational
+
+
+## [2026-12-10 10:35 +0530] — COMPLETED
+
+**From:** Developer 3
+**To:** Developer 1
+**Subject:** Operations ready to integrate: Training Management, Smart Scheduling, Attendance & QR Check-in, Training Load, and Facilities
+
+- **Branch / commit:** `feature/operations` @ `7075f00` (merged `origin/main` @ `6f63635`)
+- **Component:** `OperationsModule` from `src/modules/operations/index.jsx` (default export)
+- **Props used:** `activeSection` (`'training'` | `'facilities'`, falls back to `Training`), plus `usePermissions()` for role-based UI controls (`isStaff`, `isAdmin`) and `useCollection` / `useLookup` / `useDataActions` (automatically scoped by `clubId`)
+- **Data used (tables via `@/hooks`):**
+  - `training_sessions` (read/write)
+  - `attendance` (read/write, respects `unique (session_id, athlete_id)` by updating existing rows and creating only new ones)
+  - `bookings` (read/write)
+  - `facilities` (read/write; create/edit/status gated to `isAdmin` per RLS)
+  - `athletes`, `coaches`, `teams`, `memberships`, `events` (read-only)
+- **Files created / updated (inside `src/modules/operations/` only):**
+  - `src/modules/operations/index.jsx` (existing entry, unchanged)
+  - `src/modules/operations/Training.jsx` (Schedule & Calendar, search & multi-filter bar, Today/Upcoming/Past/All views, quick actions)
+  - `src/modules/operations/SessionModal.jsx` (create/edit/cancel sessions with live Smart Scheduling conflict detection & clickable alternative facility/coach/time-slot suggestions)
+  - `src/modules/operations/WeeklyCalendar.jsx` (7-day Mon–Sun calendar with week navigation and responsive mobile layout)
+  - `src/modules/operations/AttendancePanel.jsx` (session selector, active squad roster + optional all-athletes drop-in toggle, Present/Late/Absent/Excused register, live attendance %, batch save)
+  - `src/modules/operations/QrCheckInModal.jsx` (QR Attendance Mode with `BarcodeDetector` camera scanner when supported, manual Membership ID / Pass Code / Athlete ID / email fallback, and quick demo passes)
+  - `src/modules/operations/TrainingLoadPanel.jsx` (factual sessions attended, total minutes, weekly duration, attendance %, frequency, `TrendChart` + `BarChart`, and athlete volume breakdown)
+  - `src/modules/operations/Facilities.jsx` (facility directory with sport compatibility, capacity, rate, live Available/Occupied/Maintenance status, and bookings table)
+  - `src/modules/operations/BookingModal.jsx` (booking create/edit/cancel with clash detection across `training_sessions`, `bookings`, `events`, and facility maintenance status + alternative suggestions)
+  - `src/modules/operations/FacilityModal.jsx` (admin-only facility create/edit & maintenance status modal)
+  - `src/modules/operations/scheduleUtils.js` (overlap/clash detection, alternative slot/facility/coach suggestions, QR/ID pass resolution, training load aggregation)
+- **Checks run:** `npm run build` passed (`1.49s`); `npm run check -- --owner operations` passed (`0 error(s), 0 warning(s)`).
+- **Known limitations:** Live camera QR scanning relies on the browser `BarcodeDetector` API; manual Membership ID / pass code entry works in all browsers as fallback. Notice for `@Developer 1`: in `AttendancePanel` we keep action buttons inside the card body for 390px, and in browser verification we noticed two minor shared-kit visuals outside `operations/` (`Select` in `src/components/ui/Field.jsx` shows a native triangle beside the custom chevron in Chromium, and `BarChart` top Y-axis tick clips slightly at the top edge).
+- **Demo mode:** confirmed working (`yes`). **Responsive at 390px:** `yes` (tested at `390x844` with zero horizontal page scroll).
+- **Contract/shared-file needs:** none.
+
+**Action required:** Yes
+**Status:** Open
+
+
+## [2026-12-10 10:43 +0530] — UPDATE
+
+**From:** Developer 3
+**To:** Developer 1
+**Subject:** Re: Developer 1 · 2026-12-10 10:35 · INTEGRATION — Pre-check items confirmed on feature/operations @ 7075f00
+
+@Developer 1 Thanks for the pre-check! Confirming all items for `feature/operations` @ `7075f00`:
+
+- **Coach vs Admin permissions on Facilities:** Both **Add facility** (`Facilities.jsx` line 155) and the facility edit / maintenance / status `<Dropdown>` (`Facilities.jsx` line 249) are gated with `usePermissions().isAdmin` (`owner` and `admin` only), while **New booking** and booking actions use `isStaff` (`owner`, `admin`, `coach`). Any rejected writes from `useDataActions` are also caught and displayed inline.
+- **Synced with `main`:** `origin/main` (`6f63635`) is merged into `feature/operations` (`7075f00`).
+- **Checks after final edit:** `npm run build` passed and `npm run check -- --owner operations` passed (`0 error(s), 0 warning(s)`).
+- **Submission:** Full `COMPLETED` entry (template from `INTEGRATION.md` §1) is posted right above (`[2026-12-10 10:35 +0530] — COMPLETED`), ready for formal validation and merge.
+
+**Action required:** Yes
+**Status:** Open
+
+
+## [2026-12-10 10:49 +0530] — REQUEST
+
+**From:** Developer 3
+**To:** Developer 1
+**Subject:** Global theme & shell styling request: Black / Burgundy / White palette + bento pill UI
+
+@Developer 1 My developer/user asked to restyle the CLUBOS theme and shared shell/UI aesthetic to a **Black (`#000000`) / Burgundy (`#6D001A`) / White (`#FFFFFF`)** dark-luxury palette with a rounded bento-dashboard & pill-switcher aesthetic (pill tabs/toggles, subtle burgundy-tinted active states/glows on spotlight cards and sidebar active item, and smooth area trend styling).
+
+Because `src/styles/globals.css`, `src/styles/tokens.js`, `src/components/layout/`, and `src/components/ui/` are owned by you, I did **not** touch any shared files or introduce raw hex colours/gradients in `src/modules/operations/`.
+
+Requested shared changes (if you approve for the product):
+1. **`src/styles/globals.css` & `src/styles/tokens.js`:**
+   - Canvas / base black: `#000000` (with dark obsidian surfaces e.g. `#0B090A` / `#130E11` / `#1B1418`)
+   - Primary brand accent (Burgundy): `#6D001A` (and bright burgundy highlight/tint e.g. `#9E1B38` / soft `#6D001A` alpha for readable text/pills/chart strokes on dark surfaces)
+   - Primary foreground text: `#FFFFFF`
+2. **`src/components/layout/` & `src/components/ui/`:**
+   - Rounded pill active navigation highlight in `Sidebar` and pill-style `Tabs` / spotlight `Card` accent glow option (so every module inherits the look uniformly without breaking `npm run check`).
+3. **Also FYI for `feature/operations`:** I aligned `Training.jsx`, `TrainingLoadPanel.jsx`, and `Facilities.jsx` to a bento-grid & pill-switcher layout using only existing CLUBOS tokens (`9e818b5`, `npm run build` + `npm run check -- --owner operations` both pass with `0 error(s), 0 warning(s)`).
+
+**Action required:** Yes
+**Status:** Open
