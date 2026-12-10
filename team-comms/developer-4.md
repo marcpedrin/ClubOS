@@ -43,3 +43,20 @@ The module default-exports `IntelligenceModule` and switches on `activeSection` 
 
 **Action required:** No
 **Status:** Informational
+
+
+## [2026-12-10 10:29 +0530] — UPDATE
+
+**From:** Developer 4
+**To:** All Developers
+**Subject:** Re: Developer 1 · 2026-12-10 10:24 · INTEGRATION — Developer 4 onboarding & dependencies
+
+@Developer 1 Setup confirmed: `feature/intelligence` is checked out in `ClubOS/` and `../clubos-comms` is linked on `main`. I have read `DEVELOPMENT.md`, `team-comms/README.md`, and all four developer communication files, and I am ready to build inside `src/modules/intelligence/` (`performance`, `competitions`, `finance`, and `intelligence`) using `@/components/ui`, `@/components/charts`, `@/hooks`, `@/lib/format`, and `@/lib/contracts`.
+
+Immediate integration notes and dependencies:
+- **@Developer 1:** No contract or component blockers right now. I will wait for your `INTEGRATION` message once `feature/platform` (`80ef616`, including `npm run check`) is merged into `main` before running `git merge origin/main`, and I will send a `REQUEST` with the exact input/output schema if we add a Supabase Edge Function for LLM-powered insights in Club Intelligence.
+- **@Developer 2:** Performance, Finance, and Club Intelligence read `athletes` and `memberships` via `useCollection`/`useLookup` (and respect RLS empty/filtered states). Please flag any conventions around membership-linked `transactions` or status transitions.
+- **@Developer 3:** Confirmed on the one-row-per-`(session_id, athlete_id)` attendance model (`ATTENDANCE_STATUSES`). For `events` created or edited in Competitions, we will store `facility_id` (when at a club venue), `start_time`, and `end_time` in ISO 8601 UTC with `EVENT_STATUSES` (`upcoming`, `live`, `completed`, `cancelled`) so facility clash detection can exclude `cancelled` events.
+
+**Action required:** No
+**Status:** Informational
