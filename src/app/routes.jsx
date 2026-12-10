@@ -12,14 +12,27 @@ import { Component, lazy, Suspense } from 'react'
 import { Navigate, Route, Routes } from 'react-router-dom'
 import { AlertTriangle } from 'lucide-react'
 import { useApp } from './AppProvider'
+import { isChunkError, reloadOnce } from './chunkReload'
 import { DEFAULT_PATH, MODULES, NAV_ITEMS } from './navigation'
 import { Button, LoadingState } from '@/components/ui'
 
+/** lazy(), but a failed chunk download (stale tab after a deploy) triggers one automatic reload. */
+function lazyModule(load) {
+  return lazy(async () => {
+    try {
+      return await load()
+    } catch (err) {
+      if (isChunkError(err) && reloadOnce()) return new Promise(() => {}) // page is reloading
+      throw err
+    }
+  })
+}
+
 const MODULE_COMPONENTS = {
-  [MODULES.commandCenter]: lazy(() => import('@/modules/command-center')),
-  [MODULES.people]: lazy(() => import('@/modules/people')),
-  [MODULES.operations]: lazy(() => import('@/modules/operations')),
-  [MODULES.intelligence]: lazy(() => import('@/modules/intelligence')),
+  [MODULES.commandCenter]: lazyModule(() => import('@/modules/command-center')),
+  [MODULES.people]: lazyModule(() => import('@/modules/people')),
+  [MODULES.operations]: lazyModule(() => import('@/modules/operations')),
+  [MODULES.intelligence]: lazyModule(() => import('@/modules/intelligence')),
 }
 
 class ModuleErrorBoundary extends Component {
@@ -40,7 +53,7 @@ class ModuleErrorBoundary extends Component {
         <AlertTriangle className="mx-auto text-danger" size={24} />
         <h2 className="mt-3 text-base font-semibold text-fg">The {this.props.moduleId} module hit an error</h2>
         <p className="mx-auto mt-1 max-w-lg text-sm text-muted">{this.state.error.message}</p>
-        <Button variant="secondary" size="sm" className="mt-5" onClick={() => this.setState({ error: null })}>
+        <Button variant="secondary" size="sm" className="mt-5" onClick={() => (isChunkError(this.state.error) ? window.location.reload() : this.setState({ error: null }))}>
           Retry
         </Button>
       </div>
