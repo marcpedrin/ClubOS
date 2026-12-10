@@ -3,7 +3,6 @@ import {
   CalendarDays,
   CalendarX,
   ClipboardCheck,
-  Clock,
   LayoutList,
   MoreHorizontal,
   Pencil,
@@ -24,7 +23,6 @@ import {
   Input,
   PageHeader,
   Select,
-  StatCard,
   Tabs,
 } from '@/components/ui'
 import { useCollection, useDataActions, useLookup, usePermissions } from '@/hooks'
@@ -100,10 +98,14 @@ export default function Training() {
 
     const totalAtt = attendance.data.length
     const attended = attendance.data.filter((a) => a.status === 'present' || a.status === 'late').length
+    const todaySessions = sessions.data
+      .filter((s) => s.status !== 'cancelled' && isToday(s.start_time))
+      .sort((a, b) => new Date(a.start_time) - new Date(b.start_time))
     return {
       todayCount,
       upcoming7d,
       liveCount,
+      todaySessions,
       overallRate: totalAtt > 0 ? attended / totalAtt : null,
     }
   }, [sessions.data, attendance.data])
@@ -268,47 +270,168 @@ export default function Training() {
 
       {sectionTab === 'schedule' && (
         <div className="space-y-6">
-          <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
-            <StatCard label="Today's sessions" value={stats.todayCount} icon={CalendarDays} hint="Active schedule today" />
-            <StatCard label="Next 7 days" value={stats.upcoming7d} icon={Clock} hint="Upcoming scheduled sessions" />
-            <StatCard label="In progress" value={stats.liveCount} icon={TrendingUp} hint="Live sessions right now" />
-            <StatCard
-              label="Club attendance"
-              value={stats.overallRate != null ? formatPercent(stats.overallRate) : '—'}
-              icon={ClipboardCheck}
-              hint="Across recorded registers"
-            />
+          {/* Bento overview row: Spotlight + Today's Agenda + 2x2 Snapshot */}
+          <div className="grid gap-6 lg:grid-cols-12">
+            <div className="flex flex-col gap-4 lg:col-span-4">
+              <Card>
+                <div className="flex items-center justify-between gap-2">
+                  <span className="text-[13px] font-medium text-muted">Club attendance</span>
+                  <Badge tone="accent">Live</Badge>
+                </div>
+                <p className="tabular mt-3 text-3xl font-semibold tracking-tight text-fg">
+                  {stats.overallRate != null ? formatPercent(stats.overallRate) : '—'}
+                </p>
+                <p className="mt-1.5 text-xs text-muted">
+                  Across {attendance.data.length} recorded athlete check-ins
+                </p>
+              </Card>
+
+              <Card className="border-accent/25 bg-accent-soft/20">
+                <p className="text-[15px] font-semibold text-fg">Smart Operations</p>
+                <p className="mt-1 text-xs leading-relaxed text-muted">
+                  Schedule sessions with live coach &amp; facility clash detection or launch instant QR check-in.
+                </p>
+                {isStaff && (
+                  <div className="mt-4 flex flex-wrap gap-2">
+                    <Button
+                      size="sm"
+                      className="rounded-full"
+                      icon={QrCode}
+                      onClick={() => {
+                        const target =
+                          sessions.data.find((s) => s.status === 'in_progress') ||
+                          sessions.data.find((s) => s.status !== 'cancelled' && isToday(s.start_time)) ||
+                          sessions.data.find((s) => s.status !== 'cancelled')
+                        if (target) setQrSession(target)
+                      }}
+                      disabled={!sessions.data.some((s) => s.status !== 'cancelled')}
+                    >
+                      Launch QR Check-in
+                    </Button>
+                    <Button
+                      size="sm"
+                      variant="secondary"
+                      className="rounded-full"
+                      icon={Plus}
+                      onClick={() => openCreateModal('')}
+                    >
+                      New session
+                    </Button>
+                  </div>
+                )}
+              </Card>
+            </div>
+
+            <Card
+              className="lg:col-span-4"
+              title="Today's schedule"
+              description={`${stats.todayCount} active session${stats.todayCount === 1 ? '' : 's'} today`}
+              actions={
+                <Button
+                  size="sm"
+                  variant="secondary"
+                  className="rounded-full"
+                  onClick={() => {
+                    setLayoutMode('list')
+                    setTimeScope('today')
+                  }}
+                >
+                  See all
+                </Button>
+              }
+            >
+              {stats.todaySessions.length === 0 ? (
+                <p className="py-6 text-center text-xs text-muted">No active sessions scheduled today.</p>
+              ) : (
+                <div className="divide-y divide-line">
+                  {stats.todaySessions.slice(0, 4).map((s) => (
+                    <div key={s.id} className="flex items-center justify-between gap-3 py-2.5 first:pt-0 last:pb-0">
+                      <div className="min-w-0">
+                        <p className="truncate text-sm font-medium text-fg">{s.title}</p>
+                        <p className="truncate text-xs text-muted">
+                          {formatTimeRange(s.start_time, s.end_time)} · {facilitiesById[s.facility_id]?.name ?? humanize(s.sport)}
+                        </p>
+                      </div>
+                      <Badge status={s.status} />
+                    </div>
+                  ))}
+                </div>
+              )}
+            </Card>
+
+            <Card
+              className="lg:col-span-4"
+              title="Operations snapshot"
+              description="Live schedule overview"
+              actions={
+                <Button
+                  size="sm"
+                  variant="secondary"
+                  className="rounded-full"
+                  onClick={() => setLayoutMode(layoutMode === 'calendar' ? 'list' : 'calendar')}
+                >
+                  {layoutMode === 'calendar' ? 'List view' : 'Calendar'}
+                </Button>
+              }
+            >
+              <div className="grid grid-cols-2 gap-3">
+                <div className="rounded-xl border border-line bg-elevated p-3.5">
+                  <p className="text-xs text-muted">Today</p>
+                  <p className="tabular mt-1.5 text-xl font-semibold text-fg">{stats.todayCount}</p>
+                  <p className="mt-1 text-[11px] text-subtle">Sessions scheduled</p>
+                </div>
+                <div className="rounded-xl border border-line bg-elevated p-3.5">
+                  <p className="text-xs text-muted">Next 7 days</p>
+                  <p className="tabular mt-1.5 text-xl font-semibold text-fg">{stats.upcoming7d}</p>
+                  <p className="mt-1 text-[11px] text-subtle">Upcoming sessions</p>
+                </div>
+                <div className="rounded-xl border border-line bg-elevated p-3.5">
+                  <p className="text-xs text-muted">In progress</p>
+                  <p className="tabular mt-1.5 text-xl font-semibold text-fg">{stats.liveCount}</p>
+                  <p className="mt-1 text-[11px] text-subtle">Active right now</p>
+                </div>
+                <div className="rounded-xl border border-line bg-elevated p-3.5">
+                  <p className="text-xs text-muted">Attendance</p>
+                  <p className="tabular mt-1.5 text-xl font-semibold text-accent">
+                    {stats.overallRate != null ? formatPercent(stats.overallRate) : '—'}
+                  </p>
+                  <p className="mt-1 text-[11px] text-subtle">Recorded rate</p>
+                </div>
+              </div>
+            </Card>
           </div>
 
-          {/* Search, filters & view switcher */}
+          {/* Search, filters & pill view switcher */}
           <Card>
             <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
-              <div className="flex flex-wrap items-center gap-2">
-                {layoutMode === 'list' && (
-                  <>
-                    {[
-                      { value: 'today', label: "Today's sessions" },
-                      { value: 'upcoming', label: 'Upcoming' },
-                      { value: 'past', label: 'Past' },
-                      { value: 'all', label: 'All' },
-                    ].map((opt) => (
-                      <Button
-                        key={opt.value}
-                        size="sm"
-                        variant={timeScope === opt.value ? 'primary' : 'secondary'}
-                        onClick={() => setTimeScope(opt.value)}
-                      >
-                        {opt.label}
-                      </Button>
-                    ))}
-                  </>
+              <div className="inline-flex flex-wrap items-center gap-1.5 rounded-full border border-line bg-elevated p-1">
+                {layoutMode === 'list' ? (
+                  [
+                    { value: 'today', label: "Today's sessions" },
+                    { value: 'upcoming', label: 'Upcoming' },
+                    { value: 'past', label: 'Past' },
+                    { value: 'all', label: 'All' },
+                  ].map((opt) => (
+                    <Button
+                      key={opt.value}
+                      size="sm"
+                      className="rounded-full"
+                      variant={timeScope === opt.value ? 'primary' : 'ghost'}
+                      onClick={() => setTimeScope(opt.value)}
+                    >
+                      {opt.label}
+                    </Button>
+                  ))
+                ) : (
+                  <span className="px-3 py-1 text-xs font-medium text-muted">Weekly calendar mode</span>
                 )}
               </div>
 
-              <div className="flex items-center gap-2">
+              <div className="inline-flex items-center gap-1.5 self-start rounded-full border border-line bg-elevated p-1 lg:self-auto">
                 <Button
                   size="sm"
-                  variant={layoutMode === 'list' ? 'primary' : 'secondary'}
+                  className="rounded-full"
+                  variant={layoutMode === 'list' ? 'primary' : 'ghost'}
                   icon={LayoutList}
                   onClick={() => setLayoutMode('list')}
                 >
@@ -316,7 +439,8 @@ export default function Training() {
                 </Button>
                 <Button
                   size="sm"
-                  variant={layoutMode === 'calendar' ? 'primary' : 'secondary'}
+                  className="rounded-full"
+                  variant={layoutMode === 'calendar' ? 'primary' : 'ghost'}
                   icon={CalendarDays}
                   onClick={() => setLayoutMode('calendar')}
                 >

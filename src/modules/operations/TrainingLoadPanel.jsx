@@ -1,12 +1,19 @@
 import { useMemo, useState } from 'react'
 import { Activity, Clock, Percent, Repeat, Users } from 'lucide-react'
-import { AvatarLabel, Card, DataTable, Select, StatCard } from '@/components/ui'
+import { AvatarLabel, Badge, Button, Card, DataTable, Select, StatCard } from '@/components/ui'
 import { BarChart, TrendChart } from '@/components/charts'
 import { SPORTS } from '@/lib/contracts'
 import { formatNumber, formatPercent } from '@/lib/format'
 import { colors } from '@/styles/tokens'
 import { humanize } from '@/lib/utils'
 import { computeTrainingLoad, formatDuration } from './scheduleUtils'
+
+const WINDOW_OPTIONS = [
+  { value: '4', label: '4W' },
+  { value: '6', label: '6W' },
+  { value: '8', label: '8W' },
+  { value: '12', label: '12W' },
+]
 
 export default function TrainingLoadPanel({
   sessions = [],
@@ -46,117 +53,153 @@ export default function TrainingLoadPanel({
 
   return (
     <div className="space-y-6">
-      {/* Scope filters */}
-      <Card
-        title="Training load & participation"
-        description="Factual session attendance and duration metrics across squads and athletes."
-      >
-        <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
-          <Select
-            label="Sport"
-            placeholder="All sports"
-            value={sport}
-            onChange={(e) => {
-              setSport(e.target.value)
-              setTeamId('')
-              setAthleteId('')
-            }}
-            options={SPORTS.map((s) => ({ value: s.slug, label: s.name }))}
-          />
-          <Select
-            label="Squad / Team"
-            placeholder="All squads"
-            value={teamId}
-            onChange={(e) => {
-              setTeamId(e.target.value)
-              setAthleteId('')
-            }}
-            options={filteredTeams.map((t) => ({ value: t.id, label: t.name }))}
-          />
-          <Select
-            label="Athlete"
-            placeholder="All athletes"
-            value={athleteId}
-            onChange={(e) => setAthleteId(e.target.value)}
-            options={filteredAthletes.map((a) => ({ value: a.id, label: a.full_name }))}
-          />
-          <Select
-            label="Window"
-            value={weeks}
-            onChange={(e) => setWeeks(e.target.value)}
-            options={[
-              { value: '4', label: 'Last 4 weeks' },
-              { value: '6', label: 'Last 6 weeks' },
-              { value: '8', label: 'Last 8 weeks' },
-              { value: '12', label: 'Last 12 weeks' },
-            ]}
-          />
+      {/* Top Bento Row: Spotlight + Scope Filters + 2x2 Bento KPI Grid */}
+      <div className="grid gap-6 lg:grid-cols-12">
+        <div className="flex flex-col gap-4 lg:col-span-5">
+          <Card className="border-accent/25 bg-accent-soft/20">
+            <div className="flex items-center justify-between gap-2">
+              <span className="text-[13px] font-medium text-muted">Total training minutes</span>
+              <Badge tone="accent">{weeks}W window</Badge>
+            </div>
+            <p className="tabular mt-3 text-3xl font-semibold tracking-tight text-fg">
+              {formatNumber(load.totalMinutes)} min
+            </p>
+            <p className="mt-1.5 text-xs text-muted">
+              {formatDuration(load.totalMinutes)} total attended · {formatDuration(load.weeklyAvgMinutes)} / week avg
+            </p>
+          </Card>
+
+          <Card title="Scope" description="Filter training volume by sport, squad or athlete">
+            <div className="grid gap-3 sm:grid-cols-3 lg:grid-cols-1">
+              <Select
+                label="Sport"
+                placeholder="All sports"
+                value={sport}
+                onChange={(e) => {
+                  setSport(e.target.value)
+                  setTeamId('')
+                  setAthleteId('')
+                }}
+                options={SPORTS.map((s) => ({ value: s.slug, label: s.name }))}
+              />
+              <Select
+                label="Squad"
+                placeholder="All squads"
+                value={teamId}
+                onChange={(e) => {
+                  setTeamId(e.target.value)
+                  setAthleteId('')
+                }}
+                options={filteredTeams.map((t) => ({ value: t.id, label: t.name }))}
+              />
+              <Select
+                label="Athlete"
+                placeholder="All athletes"
+                value={athleteId}
+                onChange={(e) => setAthleteId(e.target.value)}
+                options={filteredAthletes.map((a) => ({ value: a.id, label: a.full_name }))}
+              />
+            </div>
+          </Card>
         </div>
+
+        <Card
+          className="lg:col-span-7"
+          title="Training load & participation"
+          description="Factual session attendance and duration metrics"
+          actions={
+            <div className="inline-flex items-center gap-1 rounded-full border border-line bg-elevated p-1">
+              {WINDOW_OPTIONS.map((opt) => (
+                <Button
+                  key={opt.value}
+                  size="sm"
+                  className="h-7 rounded-full px-2.5 text-xs"
+                  variant={weeks === opt.value ? 'primary' : 'ghost'}
+                  onClick={() => setWeeks(opt.value)}
+                >
+                  {opt.label}
+                </Button>
+              ))}
+            </div>
+          }
+        >
+          <div className="grid gap-3 sm:grid-cols-2">
+            <StatCard
+              label="Sessions attended"
+              value={formatNumber(load.sessionsAttended)}
+              icon={Activity}
+              hint={`Of ${formatNumber(load.recordedTotal)} recorded`}
+              className="bg-elevated"
+            />
+            <StatCard
+              label="Weekly training duration"
+              value={`${formatNumber(load.weeklyAvgMinutes)} min`}
+              icon={Clock}
+              hint={`${formatDuration(load.weeklyAvgMinutes)} / week avg`}
+              className="bg-elevated"
+            />
+            <StatCard
+              label="Attendance percentage"
+              value={load.attendanceRate != null ? formatPercent(load.attendanceRate) : '—'}
+              icon={Percent}
+              hint="Present + late vs recorded"
+              className="bg-elevated"
+            />
+            <StatCard
+              label="Training frequency"
+              value={`${load.frequencyPerWeek} / wk`}
+              icon={Repeat}
+              hint={`Over ${weeks} weeks`}
+              className="bg-elevated"
+            />
+          </div>
+        </Card>
+      </div>
+
+      {/* Full-width primary trend chart (matching reference bottom hero chart) */}
+      <Card
+        title="Weekly training duration"
+        description="Total attended minutes per week"
+        actions={
+          <div className="inline-flex items-center gap-1 rounded-full border border-line bg-elevated p-1">
+            {WINDOW_OPTIONS.map((opt) => (
+              <Button
+                key={opt.value}
+                size="sm"
+                className="h-7 rounded-full px-2.5 text-xs"
+                variant={weeks === opt.value ? 'primary' : 'ghost'}
+                onClick={() => setWeeks(opt.value)}
+              >
+                {opt.label}
+              </Button>
+            ))}
+          </div>
+        }
+      >
+        <TrendChart
+          data={load.weeklyTrend}
+          xKey="week"
+          height={280}
+          series={[{ key: 'minutes', name: 'Minutes', color: colors.accent }]}
+          valueFormatter={(v) => `${formatNumber(v)} min`}
+          axisFormatter={(v) => `${v}m`}
+        />
       </Card>
 
-      {/* 5 required training load KPIs */}
-      <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-5">
-        <StatCard
-          label="Sessions attended"
-          value={formatNumber(load.sessionsAttended)}
-          icon={Activity}
-          hint={`Of ${formatNumber(load.recordedTotal)} recorded`}
+      {/* Secondary bar chart + Athlete breakdown */}
+      <Card
+        title="Weekly attendance frequency"
+        description="Attended check-ins per week"
+      >
+        <BarChart
+          data={load.weeklyTrend}
+          xKey="week"
+          series={[{ key: 'attended', name: 'Sessions attended', color: colors.info }]}
+          axisFormatter={(v) => v}
+          valueFormatter={(v) => `${v} sessions`}
         />
-        <StatCard
-          label="Total training minutes"
-          value={`${formatNumber(load.totalMinutes)} min`}
-          icon={Clock}
-          hint={formatDuration(load.totalMinutes)}
-        />
-        <StatCard
-          label="Weekly training duration"
-          value={`${formatNumber(load.weeklyAvgMinutes)} min`}
-          icon={Clock}
-          hint={`${formatDuration(load.weeklyAvgMinutes)} / week avg`}
-        />
-        <StatCard
-          label="Attendance percentage"
-          value={load.attendanceRate != null ? formatPercent(load.attendanceRate) : '—'}
-          icon={Percent}
-          hint="Present + late vs recorded"
-        />
-        <StatCard
-          label="Training frequency"
-          value={`${load.frequencyPerWeek} / wk`}
-          icon={Repeat}
-          hint={`Over ${weeks} weeks`}
-        />
-      </div>
+      </Card>
 
-      {/* Weekly Trend Charts */}
-      <div className="grid gap-6 lg:grid-cols-2">
-        <Card
-          title="Weekly training duration"
-          description="Total attended minutes per week"
-        >
-          <TrendChart
-            data={load.weeklyTrend}
-            xKey="week"
-            series={[{ key: 'minutes', name: 'Minutes', color: colors.accent }]}
-            valueFormatter={(v) => `${formatNumber(v)} min`}
-            axisFormatter={(v) => `${v}m`}
-          />
-        </Card>
-
-        <Card
-          title="Weekly attendance frequency"
-          description="Attended check-ins per week"
-        >
-          <BarChart
-            data={load.weeklyTrend}
-            xKey="week"
-            series={[{ key: 'attended', name: 'Sessions attended', color: colors.info }]}
-            valueFormatter={(v) => `${v} sessions`}
-          />
-        </Card>
-      </div>
-
-      {/* Athlete breakdown table */}
       <Card
         title="Athlete training volume"
         description="Click an athlete row to focus the charts and metrics on that individual."

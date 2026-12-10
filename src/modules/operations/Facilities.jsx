@@ -191,32 +191,43 @@ export default function Facilities() {
         />
       </div>
 
-      {/* Filters */}
+      {/* Filters & pill availability selector */}
       <Card className="mb-6">
-        <div className="grid gap-3 sm:grid-cols-3">
-          <Input
-            icon={Search}
-            placeholder="Search venue, type or sport..."
-            value={query}
-            onChange={(e) => setQuery(e.target.value)}
-          />
-          <Select
-            placeholder="All availability states"
-            value={availabilityFilter}
-            onChange={(e) => setAvailabilityFilter(e.target.value)}
-            options={[
+        <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
+          <div className="inline-flex flex-wrap items-center gap-1 rounded-full border border-line bg-elevated p-1">
+            {[
+              { value: '', label: 'All' },
               { value: 'available', label: 'Available now' },
               { value: 'occupied', label: 'Occupied now' },
               { value: 'maintenance', label: 'Maintenance' },
               { value: 'closed', label: 'Closed' },
-            ]}
-          />
-          <Select
-            placeholder="All compatible sports"
-            value={sportFilter}
-            onChange={(e) => setSportFilter(e.target.value)}
-            options={SPORTS.map((s) => ({ value: s.slug, label: s.name }))}
-          />
+            ].map((opt) => (
+              <Button
+                key={opt.value || 'all'}
+                size="sm"
+                className="rounded-full"
+                variant={availabilityFilter === opt.value ? 'primary' : 'ghost'}
+                onClick={() => setAvailabilityFilter(opt.value)}
+              >
+                {opt.label}
+              </Button>
+            ))}
+          </div>
+
+          <div className="grid gap-3 sm:grid-cols-2 lg:w-96">
+            <Input
+              icon={Search}
+              placeholder="Search venue or sport..."
+              value={query}
+              onChange={(e) => setQuery(e.target.value)}
+            />
+            <Select
+              placeholder="All sports"
+              value={sportFilter}
+              onChange={(e) => setSportFilter(e.target.value)}
+              options={SPORTS.map((s) => ({ value: s.slug, label: s.name }))}
+            />
+          </div>
         </div>
       </Card>
 
@@ -328,7 +339,7 @@ export default function Facilities() {
         description="Private hire and non-training reservations with clash detection"
         className="mt-10"
         actions={
-          <div className="flex items-center gap-1.5">
+          <div className="inline-flex items-center gap-1 rounded-full border border-line bg-elevated p-1">
             {[
               { value: 'upcoming', label: 'Upcoming' },
               { value: 'all', label: 'All' },
@@ -337,7 +348,8 @@ export default function Facilities() {
               <Button
                 key={opt.value}
                 size="sm"
-                variant={bookingScope === opt.value ? 'primary' : 'secondary'}
+                className="rounded-full"
+                variant={bookingScope === opt.value ? 'primary' : 'ghost'}
                 onClick={() => setBookingScope(opt.value)}
               >
                 {opt.label}

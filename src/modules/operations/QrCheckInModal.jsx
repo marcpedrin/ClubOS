@@ -102,7 +102,10 @@ export default function QrCheckInModal({
       if (!match) {
         setLastResult({
           ok: false,
-          message: `No athlete matched "${code}". Enter a valid Membership ID, pass code (e.g. MEM-0001) or athlete email.`,
+          message:
+            memberships.length > 0
+              ? `No athlete matched "${code}". Enter a valid Membership ID, pass code (e.g. MEM-0001) or athlete email.`
+              : `No athlete matched "${code}". Enter a valid Athlete ID, pass code (e.g. ATH-0001) or athlete email.`,
         })
         return
       }
@@ -221,7 +224,9 @@ export default function QrCheckInModal({
             <div>
               <p className="text-sm font-semibold text-fg">Attendance check-in active</p>
               <p className="text-xs text-muted">
-                Scan an athlete QR pass or enter their Membership ID / Pass Code.
+                {memberships.length > 0
+                  ? 'Scan an athlete QR pass or enter their Membership ID / Pass Code.'
+                  : 'Scan an athlete QR pass or enter their Athlete ID / Pass Code.'}
               </p>
             </div>
           </div>
@@ -267,9 +272,13 @@ export default function QrCheckInModal({
         {/* Manual fallback / Pass ID form */}
         <form onSubmit={handleManualSubmit} className="flex flex-col gap-2.5 sm:flex-row sm:items-end">
           <Input
-            label="Membership ID or QR Pass Code"
+            label={memberships.length > 0 ? 'Membership ID or QR Pass Code' : 'Athlete ID or QR Pass Code'}
             icon={Search}
-            placeholder="e.g. MEM-0001, full UUID, CLUBOS:MEM:..., or athlete email"
+            placeholder={
+              memberships.length > 0
+                ? 'e.g. MEM-0001, full UUID, CLUBOS:MEM:..., or athlete email'
+                : 'e.g. ATH-0001, athlete UUID, CLUBOS:ATH:..., or athlete email'
+            }
             value={passInput}
             onChange={(e) => setPassInput(e.target.value)}
             className="flex-1"
