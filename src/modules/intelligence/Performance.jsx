@@ -1,155 +1,73 @@
-import { useMemo, useState } from 'react'
-import { Activity, Medal, Target, TrendingUp, Users } from 'lucide-react'
-import { AvatarLabel, Badge, Card, DataTable, ErrorState, LoadingState, PageHeader, Select, StatCard } from '@/components/ui'
-import { TrendChart } from '@/components/charts'
+import { useEffect, useMemo, useState } from 'react'
+import { ArrowRightLeft, User, Users } from 'lucide-react'
+import { Card, EmptyState, PageHeader, Select, Tabs } from '@/components/ui'
 import { useApp, useCollection, useLookup } from '@/hooks'
-import { PERFORMANCE_METRICS } from '@/lib/contracts'
-import { formatShortDate } from '@/lib/format'
-import { humanize } from '@/lib/utils'
-
-const round = (n, d = 2) => Math.round(n * 10 ** d) / 10 ** d
+import { SPORTS } from '@/lib/contracts'
+import AthleteAnalytics from './AthleteAnalytics'
+import PeriodComparison from './PeriodComparison'
+import SquadPerformance from './SquadPerformance'
 
 export default function Performance() {
   const { club } = useApp()
-  const metrics = Object.entries(PERFORMANCE_METRICS).filter(([, m]) => !club || club.sports.includes(m.sport))
-  const [metric, setMetric] = useState(metrics[0]?.[0])
-  const def = PERFORMANCE_METRICS[metric]
-  const lowerBetter = def?.better === 'lower'
-
-  const { data, loading, error, refresh } = useCollection('performance_records', {
-    filters: { metric },
-    orderBy: 'recorded_at',
-    enabled: Boolean(metric),
-  })
-  const { byId: athletes } = useLookup('athletes')
+  const athletes = useCollection('athletes', { orderBy: 'full_name' })
   const { byId: teams } = useLookup('teams')
+  const [view, setView] = useState('athlete')
+  const [sport, setSport] = useState('')
+  const [athleteId, setAthleteId] = useState('')
 
-  const model = useMemo(() => {
-    const better = lowerBetter ? Math.min : Math.max
-    const byDay = {}
-    const byAthlete = {}
-    for (const r of data) {
-      const v = Number(r.value)
-      const day = r.recorded_at.slice(0, 10)
-      const d = (byDay[day] ||= { sum: 0, n: 0, best: null })
-      d.sum += v
-      d.n += 1
-      d.best = d.best == null ? v : better(d.best, v)
-      ;(byAthlete[r.athlete_id] ||= []).push({ v, at: r.recorded_at })
-    }
-    const trend = Object.entries(byDay)
-      .sort(([a], [b]) => (a > b ? 1 : -1))
-      .map(([day, d]) => ({ label: formatShortDate(day), average: round(d.sum / d.n), best: round(d.best) }))
+  const sports = SPORTS.filter((s) => !club || club.sports.includes(s.slug))
+  const candidates = useMemo(() => athletes.data.filter((a) => !sport || a.sport === sport), [athletes.data, sport])
+  const needsAthlete = view === 'athlete'
+  const selected = candidates.find((a) => a.id === athleteId) ?? null
+  // the Athlete view always needs someone; Squad and Compare accept "whole squad" (empty)
+  const athlete = needsAthlete ? (selected ?? candidates[0] ?? null) : selected
 
-    const rows = Object.entries(byAthlete)
-      .filter(([id]) => athletes[id])
-      .map(([id, list]) => {
-        list.sort((a, b) => (a.at > b.at ? 1 : -1))
-        const first = list[0].v
-        const latest = list[list.length - 1].v
-        const pb = list.reduce((acc, x) => better(acc, x.v), list[0].v)
-        const change = first ? ((latest - first) / first) * 100 * (lowerBetter ? -1 : 1) : 0
-        return { id, athlete: athletes[id], latest, pb, change, tests: list.length }
-      })
-      .sort((a, b) => (lowerBetter ? a.latest - b.latest : b.latest - a.latest))
-      .map((r, i) => ({ ...r, rank: i + 1 }))
-
-    const latestValues = rows.map((r) => r.latest)
-    const avg = latestValues.length ? latestValues.reduce((s, x) => s + x, 0) / latestValues.length : null
-    const squadChange = trend.length > 1 && trend[0].average ? ((trend[trend.length - 1].average - trend[0].average) / trend[0].average) * 100 * (lowerBetter ? -1 : 1) : null
-    return { trend, rows, avg, squadChange, bestEver: rows.length ? rows.reduce((acc, r) => better(acc, r.pb), rows[0].pb) : null }
-  }, [data, athletes, lowerBetter])
-
-  if (error) return <ErrorState error={error} onRetry={refresh} />
+  // keep the selection valid when the sport filter or view changes
+  useEffect(() => {
+    if (needsAthlete && athlete && athlete.id !== athleteId) setAthleteId(athlete.id)
+    if (!needsAthlete && athleteId && !selected) setAthleteId('')
+  }, [needsAthlete, athlete, athleteId, selected])
 
   return (
     <div className="animate-fade-in">
       <PageHeader
         eyebrow="Performance and intelligence"
         title="Performance"
-        description="Weekly testing results across squads. Pick a metric to see the trend and who is leading."
-        actions={
-          <Select
-            aria-label="Metric"
-            value={metric}
-            onChange={(e) => setMetric(e.target.value)}
-            options={metrics.map(([key, m]) => ({ value: key, label: m.label }))}
-            className="w-56"
-          />
-        }
+        description="Track an athlete's results over time, see how a squad is trending, and compare any two periods."
       />
 
-      {loading ? (
-        <LoadingState variant="cards" />
-      ) : (
-        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
-          <StatCard glow label="Squad average (latest)" value={model.avg != null ? `${round(model.avg)} ${def.unit}` : '—'} icon={Activity} hint={`${lowerBetter ? 'lower' : 'higher'} is better`} />
-          <StatCard label="Best result" value={model.bestEver != null ? `${round(model.bestEver)} ${def.unit}` : '—'} icon={Medal} hint="personal best across the squad" />
-          <StatCard label="Athletes tested" value={model.rows.length} icon={Users} hint={def?.label} />
-          <StatCard
-            label="Squad trend"
-            value={model.squadChange != null ? `${model.squadChange >= 0 ? '+' : ''}${model.squadChange.toFixed(1)}%` : '—'}
-            icon={TrendingUp}
-            hint="average, first to latest test"
-          />
-        </div>
-      )}
-
-      <div className="mt-6 grid grid-cols-1 gap-6 xl:grid-cols-3">
-        <Card title={def?.label} description={`Squad average and best, ${def?.unit}`} className="xl:col-span-2">
-          {loading ? (
-            <LoadingState />
-          ) : (
-            <TrendChart
-              data={model.trend}
-              xKey="label"
-              series={[
-                { key: 'average', name: 'Squad average' },
-                { key: 'best', name: 'Best' },
-              ]}
-              yDomain={['auto', 'auto']}
-              valueFormatter={(v) => `${v} ${def.unit}`}
-              axisFormatter={(v) => `${v}`}
-              height={300}
-            />
-          )}
-        </Card>
-        <Card title="Leaderboard" description={`Latest ${def?.label?.toLowerCase()}, ${lowerBetter ? 'fastest' : 'highest'} first`} padding="none">
-          <DataTable
-            loading={loading}
-            rows={model.rows.slice(0, 8)}
-            emptyIcon={Target}
-            emptyTitle="No results for this metric"
-            columns={[
-              { key: 'rank', header: '#', width: '48px' },
-              { key: 'athlete', header: 'Athlete', render: (r) => <AvatarLabel name={r.athlete.full_name} secondary={teams[r.athlete.team_id]?.name ?? humanize(r.athlete.sport)} /> },
-              { key: 'latest', header: 'Latest', align: 'right', render: (r) => `${round(r.latest)} ${def.unit}` },
-            ]}
-          />
-        </Card>
-      </div>
-
-      <Card title="All athletes" description="Latest result, personal best and change since the first test" padding="none" className="mt-6">
-        <DataTable
-          loading={loading}
-          rows={model.rows}
-          emptyTitle="No results for this metric"
-          columns={[
-            { key: 'rank', header: '#', width: '48px' },
-            { key: 'athlete', header: 'Athlete', render: (r) => <AvatarLabel name={r.athlete.full_name} secondary={teams[r.athlete.team_id]?.name ?? humanize(r.athlete.sport)} /> },
-            { key: 'skill', header: 'Level', hideOnMobile: true, render: (r) => <Badge status={r.athlete.skill_level} /> },
-            { key: 'latest', header: 'Latest', align: 'right', render: (r) => `${round(r.latest)} ${def.unit}` },
-            { key: 'pb', header: 'Personal best', align: 'right', hideOnMobile: true, render: (r) => `${round(r.pb)} ${def.unit}` },
-            { key: 'tests', header: 'Tests', align: 'right', hideOnMobile: true },
-            {
-              key: 'change',
-              header: 'Change',
-              align: 'right',
-              render: (r) => <span className={r.change >= 0 ? 'text-success' : 'text-danger'}>{r.change >= 0 ? '+' : ''}{r.change.toFixed(1)}%</span>,
-            },
+      <div className="mb-6 flex flex-col gap-4 xl:flex-row xl:items-end xl:justify-between">
+        <Tabs
+          value={view}
+          onChange={setView}
+          items={[
+            { value: 'athlete', label: 'Athlete', icon: User },
+            { value: 'squad', label: 'Squad', icon: Users },
+            { value: 'compare', label: 'Compare periods', icon: ArrowRightLeft },
           ]}
         />
-      </Card>
+        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:w-[34rem]">
+          <Select aria-label="Sport" value={sport} onChange={(e) => setSport(e.target.value)} placeholder="All sports" options={sports.map((s) => ({ value: s.slug, label: s.name }))} />
+          <Select
+            aria-label="Athlete"
+            value={needsAthlete ? (athlete?.id ?? '') : athleteId}
+            onChange={(e) => setAthleteId(e.target.value)}
+            placeholder={needsAthlete ? undefined : 'Whole squad'}
+            options={candidates.map((a) => ({ value: a.id, label: a.full_name }))}
+          />
+        </div>
+      </div>
+
+      {view === 'athlete' &&
+        (athlete ? (
+          <AthleteAnalytics key={athlete.id} athlete={athlete} teamName={teams[athlete.team_id]?.name} />
+        ) : (
+          <Card>
+            <EmptyState icon={User} title="No athletes for this sport" description="Pick another sport, or add athletes in People." />
+          </Card>
+        ))}
+      {view === 'squad' && <SquadPerformance key={sport} sport={sport} />}
+      {view === 'compare' && <PeriodComparison key={`${sport}-${athleteId}`} sport={sport} athlete={athlete} />}
     </div>
   )
 }

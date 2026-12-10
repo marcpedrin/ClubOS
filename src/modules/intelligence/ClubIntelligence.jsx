@@ -1,206 +1,139 @@
-import { useMemo } from 'react'
+import { useMemo, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
-import {
-  AlertTriangle,
-  ArrowRight,
-  CalendarClock,
-  Gauge,
-  Sparkles,
-  TrendingUp,
-  UserX,
-  Wallet,
-} from 'lucide-react'
-import {
-  AvatarLabel,
-  Badge,
-  Button,
-  Card,
-  DataTable,
-  EmptyState,
-  ErrorState,
-  LoadingState,
-  PageHeader,
-  StatCard,
-} from '@/components/ui'
+import { AlertTriangle, ArrowRight, Bot, CalendarClock, Gauge, HeartPulse, LayoutGrid, MapPin, Sparkles, TrendingUp, Trophy, UserX, Wallet } from 'lucide-react'
+import { AvatarLabel, Badge, Button, Card, DataTable, EmptyState, ErrorState, LoadingState, PageHeader, StatCard, Tabs } from '@/components/ui'
 import { BarChart, TrendChart } from '@/components/charts'
 import { useCollection, useLookup, usePermissions } from '@/hooks'
-import { PERFORMANCE_METRICS } from '@/lib/contracts'
 import { formatCurrency, formatDate, formatPercent, formatShortDate } from '@/lib/format'
 import { humanize, sumBy } from '@/lib/utils'
-
-const DAY = 86400000
-const ATTENDED = new Set(['present', 'late'])
-
-/** Monday 00:00 (local) of the week containing `iso`. */
-function weekStart(iso) {
-  const d = new Date(iso)
-  d.setHours(0, 0, 0, 0)
-  d.setDate(d.getDate() - ((d.getDay() + 6) % 7))
-  return d.getTime()
-}
+import ClubAssistant from './ClubAssistant'
+import {
+  atRiskAthletes,
+  attendanceByAthlete,
+  attendanceBySport,
+  attendanceByTeam,
+  competitionParticipation,
+  engagement,
+  expiringMemberships,
+  facilityUtilization,
+  monthBounds,
+  topImprovers,
+  weeklyAttendance,
+} from './insightUtils'
 
 const SEVERITY = {
   attention: { label: 'Needs attention', tone: 'danger', icon: AlertTriangle, color: 'text-danger' },
   watch: { label: 'Keep an eye on', tone: 'warning', icon: CalendarClock, color: 'text-warning' },
   good: { label: 'Going well', tone: 'success', icon: TrendingUp, color: 'text-success' },
 }
+const plural = (n, one, many = `${one}s`) => `${n} ${n === 1 ? one : many}`
 
 /**
- * Club Intelligence: rule-based insights computed from attendance, performance, membership and finance data.
+ * Club Intelligence: health KPIs and insights computed from attendance, performance, membership, finance,
+ * competition and facility data, plus a conversational assistant. Every claim is derived from records.
  * (No LLM: a future upgrade would call a Supabase Edge Function so no API key reaches the browser.)
  */
 export default function ClubIntelligence() {
   const navigate = useNavigate()
   const { isAdmin } = usePermissions()
+  const [tab, setTab] = useState('insights')
 
   const attendance = useCollection('attendance')
   const sessions = useCollection('training_sessions')
   const performance = useCollection('performance_records')
   const memberships = useCollection('memberships')
   const transactions = useCollection('transactions')
+  const events = useCollection('events')
+  const entries = useCollection('tournament_entries')
+  const facilities = useCollection('facilities')
+  const bookings = useCollection('bookings')
   const { data: athletes, byId: athletesById, loading: athletesLoading, error: athletesError } = useLookup('athletes')
   const { byId: teamsById } = useLookup('teams')
 
-  const loading =
-    attendance.loading || sessions.loading || performance.loading || athletesLoading || memberships.loading || transactions.loading
+  const loading = [attendance, sessions, performance, memberships, transactions, events, entries, facilities, bookings].some((c) => c.loading) || athletesLoading
   const error = attendance.error || sessions.error || athletesError || performance.error
 
   const model = useMemo(() => {
-    const sessionStart = Object.fromEntries(sessions.data.map((s) => [s.id, s.start_time]))
-
-    // ---- attendance per athlete, per week, per team
-    const perAthlete = {}
-    const perWeek = {}
-    const perTeam = {}
-    let attendedTotal = 0
-    for (const a of attendance.data) {
-      const ok = ATTENDED.has(a.status)
-      const athlete = athletesById[a.athlete_id]
-      const start = sessionStart[a.session_id]
-      const row = (perAthlete[a.athlete_id] ||= { attended: 0, total: 0, last: null })
-      row.total += 1
-      if (ok) {
-        row.attended += 1
-        attendedTotal += 1
-        if (start && (!row.last || start > row.last)) row.last = start
-      }
-      if (start) {
-        const w = (perWeek[weekStart(start)] ||= { attended: 0, total: 0 })
-        w.total += 1
-        if (ok) w.attended += 1
-      }
-      if (athlete?.team_id) {
-        const t = (perTeam[athlete.team_id] ||= { attended: 0, total: 0 })
-        t.total += 1
-        if (ok) t.attended += 1
-      }
-    }
-    const overallRate = attendance.data.length ? attendedTotal / attendance.data.length : null
-
-    const trend = Object.entries(perWeek)
-      .map(([ts, v]) => ({ ts: Number(ts), rate: Math.round((v.attended / v.total) * 100) }))
-      .sort((a, b) => a.ts - b.ts)
-      .slice(-6)
-      .map((w) => ({ week: formatShortDate(new Date(w.ts)), rate: w.rate }))
-
-    const byTeam = Object.entries(perTeam)
-      .map(([id, v]) => ({ team: teamsById[id]?.name ?? 'Unassigned', rate: Math.round((v.attended / v.total) * 100), total: v.total }))
-      .filter((t) => t.total >= 5)
-      .sort((a, b) => b.rate - a.rate)
-
-    // ---- at-risk athletes (active members attending under 70% of recorded sessions)
-    const atRisk = athletes
-      .filter((a) => a.membership_status === 'active' && perAthlete[a.id]?.total >= 3)
-      .map((a) => ({ id: a.id, athlete: a, ...perAthlete[a.id], rate: perAthlete[a.id].attended / perAthlete[a.id].total }))
-      .filter((x) => x.rate < 0.7)
-      .sort((a, b) => a.rate - b.rate)
-
-    // ---- top improvers (best % improvement between first and latest test, per athlete)
-    const series = {}
-    for (const r of performance.data) {
-      ;((series[`${r.athlete_id}|${r.metric}`] ||= []).push(r))
-    }
-    const bestPerAthlete = {}
-    for (const [key, rows] of Object.entries(series)) {
-      if (rows.length < 3) continue
-      const def = PERFORMANCE_METRICS[rows[0].metric]
-      if (!def) continue
-      rows.sort((a, b) => (a.recorded_at > b.recorded_at ? 1 : -1))
-      const first = Number(rows[0].value)
-      const last = Number(rows[rows.length - 1].value)
-      if (!first) continue
-      const change = ((last - first) / first) * 100 * (def.better === 'lower' ? -1 : 1)
-      const athleteId = key.split('|')[0]
-      if (!bestPerAthlete[athleteId] || change > bestPerAthlete[athleteId].change) {
-        bestPerAthlete[athleteId] = { id: athleteId, athleteId, metric: rows[0].metric, label: def.label, unit: def.unit, first, last, change }
-      }
-    }
-    const improvers = Object.values(bestPerAthlete)
-      .filter((x) => athletesById[x.athleteId] && x.change > 0)
-      .sort((a, b) => b.change - a.change)
-      .slice(0, 5)
-
-    // ---- finance and memberships (admin-only data; empty for other roles under RLS)
-    const now = Date.now()
+    const now = new Date()
+    const { perAthlete, overall } = attendanceByAthlete({ attendance: attendance.data, sessions: sessions.data })
+    const atRisk = atRiskAthletes({ athletes, perAthlete })
+    const trend = weeklyAttendance({ attendance: attendance.data, sessions: sessions.data, weeks: 6 }).map((w) => ({ week: formatShortDate(new Date(w.ts)), rate: w.rate }))
+    const byTeam = attendanceByTeam({ attendance: attendance.data, athletesById }).map((t) => ({ team: teamsById[t.teamId]?.name ?? 'Unassigned', rate: t.rate }))
+    const improvers = topImprovers({ performance: performance.data, athletesById })
     const overdue = transactions.data.filter((t) => t.type === 'income' && t.status === 'overdue')
     const pending = transactions.data.filter((t) => t.type === 'income' && t.status === 'pending')
     const outstanding = sumBy(overdue, 'amount') + sumBy(pending, 'amount')
-    const expiring = memberships.data
-      .filter((m) => m.status === 'active' && m.end_date && new Date(m.end_date).getTime() - now <= 30 * DAY && new Date(m.end_date).getTime() >= now - DAY)
-      .sort((a, b) => (a.end_date > b.end_date ? 1 : -1))
-
-    return { overallRate, trend, byTeam, atRisk, improvers, overdue, outstanding, expiring }
-  }, [attendance.data, sessions.data, performance.data, memberships.data, transactions.data, athletes, athletesById, teamsById])
+    const expiring = expiringMemberships({ memberships: memberships.data, athletesById, days: 30, now })
+    const expiringWeek = expiring.filter((e) => e.days <= 7)
+    const eng = engagement({ athletes, attendance: attendance.data, sessions: sessions.data, now })
+    const participation = competitionParticipation({ athletes, entries: entries.data, events: events.data })
+    const facilitiesUse = facilityUtilization({ facilities: facilities.data, sessions: sessions.data, bookings: bookings.data, now })
+    const sportMonth = attendanceBySport({ attendance: attendance.data, sessions: sessions.data, athletesById, ...monthBounds(now) })
+    const sports = sportMonth.length ? sportMonth : attendanceBySport({ attendance: attendance.data, sessions: sessions.data, athletesById })
+    return { overall, atRisk, trend, byTeam, improvers, overdue, outstanding, expiring, expiringWeek, eng, participation, facilitiesUse, sports, sportsLabel: sportMonth.length ? 'this month' : 'across all sessions' }
+  }, [attendance.data, sessions.data, performance.data, memberships.data, transactions.data, events.data, entries.data, facilities.data, bookings.data, athletes, athletesById, teamsById])
 
   const insights = useMemo(() => {
     const list = []
-    const { atRisk, overdue, expiring, improvers, byTeam, overallRate } = model
+    const { atRisk, overdue, expiring, expiringWeek, improvers, byTeam, overall, eng, participation, facilitiesUse, sports, sportsLabel } = model
     if (atRisk.length) {
       const names = atRisk.slice(0, 3).map((x) => `${x.athlete.full_name} (${formatPercent(x.rate)})`).join(', ')
-      list.push({ severity: 'attention', title: `${atRisk.length} athlete${atRisk.length > 1 ? 's' : ''} at risk of dropping out`, body: `Attending under 70% of recorded sessions: ${names}${atRisk.length > 3 ? ' and others' : ''}.`, action: { label: 'View athletes', to: '/people' } })
+      list.push({ severity: 'attention', title: `${plural(atRisk.length, 'athlete')} at risk of dropping out`, body: `Attending under 70% of recorded sessions: ${names}${atRisk.length > 3 ? ' and others' : ''}.`, action: { label: 'View athletes', to: '/people' } })
     }
-    if (isAdmin && overdue.length) {
-      list.push({ severity: 'attention', title: `${overdue.length} membership payment${overdue.length > 1 ? 's are' : ' is'} overdue`, body: `${formatCurrency(sumBy(overdue, 'amount'))} to collect. A reminder before the next billing cycle protects monthly income.`, action: { label: 'Open finance', to: '/finance' } })
-    }
-    if (isAdmin && expiring.length) {
-      list.push({ severity: 'watch', title: `${expiring.length} membership${expiring.length > 1 ? 's expire' : ' expires'} within 30 days`, body: 'Renewing early avoids lapsed members and gaps in income.', action: { label: 'Review memberships', to: '/people' } })
-    }
-    if (byTeam.length > 1) {
-      const lowest = byTeam[byTeam.length - 1]
-      if (lowest.rate < 80) list.push({ severity: 'watch', title: `Lowest attendance: ${lowest.team} (${lowest.rate}%)`, body: 'Consider checking session times and venues with the coach.', action: { label: 'Open training', to: '/training' } })
-    }
-    if (improvers[0]) {
-      const top = improvers[0]
-      list.push({ severity: 'good', title: `${athletesById[top.athleteId].full_name} improved ${top.change.toFixed(1)}% in ${top.label.toLowerCase()}`, body: `From ${top.first} to ${top.last} ${top.unit} across their recorded tests.`, action: { label: 'See performance', to: '/performance' } })
-    }
-    if (overallRate != null && overallRate >= 0.8) {
-      list.push({ severity: 'good', title: `Club-wide attendance is ${formatPercent(overallRate)}`, body: 'Healthy turnout across all recorded sessions.', action: null })
-    }
+    if (isAdmin && overdue.length) list.push({ severity: 'attention', title: `${plural(overdue.length, 'membership payment')} overdue`, body: `${formatCurrency(sumBy(overdue, 'amount'))} to collect. A reminder before the next billing cycle protects monthly income.`, action: { label: 'Open finance', to: '/finance' } })
+    if (isAdmin && expiringWeek.length) list.push({ severity: 'attention', title: `${plural(expiringWeek.length, 'membership')} ${expiringWeek.length === 1 ? 'expires' : 'expire'} this week`, body: 'Renew now to avoid lapsed members and gaps in income.', action: { label: 'Review memberships', to: '/people' } })
+    else if (isAdmin && expiring.length) list.push({ severity: 'watch', title: `${plural(expiring.length, 'membership')} ${expiring.length === 1 ? 'expires' : 'expire'} within 30 days`, body: 'Renewing early avoids lapsed members and gaps in income.', action: { label: 'Review memberships', to: '/people' } })
+    if (eng.rate != null && eng.rate < 0.75) list.push({ severity: 'watch', title: `Only ${formatPercent(eng.rate)} of active members trained in the last 30 days`, body: `${eng.engaged} of ${eng.active} active members attended at least one session.`, action: { label: 'Open training', to: '/training' } })
+    if (byTeam.length > 1 && byTeam[byTeam.length - 1].rate < 80) list.push({ severity: 'watch', title: `Lowest attendance: ${byTeam[byTeam.length - 1].team} (${byTeam[byTeam.length - 1].rate}%)`, body: 'Consider checking session times and venues with the coach.', action: { label: 'Open training', to: '/training' } })
+    const quiet = facilitiesUse.filter((f) => f.facility.status === 'available').slice(-1)[0]
+    if (quiet && quiet.utilization < 0.1) list.push({ severity: 'watch', title: `${quiet.facility.name} is barely used`, body: `${quiet.hours} hours booked or used in 30 days. It could take more sessions or hire.`, action: { label: 'Open facilities', to: '/facilities' } })
+    if (improvers[0]) list.push({ severity: 'good', title: `${improvers[0].athlete.full_name} improved ${improvers[0].change.toFixed(1)}% in ${improvers[0].label.toLowerCase()}`, body: `From ${improvers[0].first} to ${improvers[0].last} ${improvers[0].unit} across their recorded tests.`, action: { label: 'See performance', to: '/performance' } })
+    if (sports.length > 1) list.push({ severity: 'good', title: `${humanize(sports[0].sport)} has the highest attendance ${sportsLabel} (${formatPercent(sports[0].rate)})`, body: `${humanize(sports[sports.length - 1].sport)} is lowest at ${formatPercent(sports[sports.length - 1].rate)}.`, action: null })
+    if (participation.rate != null && participation.rate >= 0.5) list.push({ severity: 'good', title: `${formatPercent(participation.rate)} of athletes are in squads that entered competitions`, body: `${participation.participating} of ${participation.athletes} athletes across ${plural(participation.teams, 'team')}.`, action: { label: 'See competitions', to: '/competitions' } })
+    if (overall != null && overall >= 0.8) list.push({ severity: 'good', title: `Club-wide attendance is ${formatPercent(overall)}`, body: 'Healthy turnout across all recorded sessions.', action: null })
     const order = { attention: 0, watch: 1, good: 2 }
     return list.sort((a, b) => order[a.severity] - order[b.severity])
-  }, [model, isAdmin, athletesById])
+  }, [model, isAdmin])
 
   if (error) return <ErrorState error={error} onRetry={() => [attendance, sessions, performance].forEach((r) => r.refresh())} />
-
   const adminOnly = (value) => (isAdmin ? value : 'Admins only')
+  const busiest = model.facilitiesUse[0]
 
   return (
     <div className="animate-fade-in">
       <PageHeader
         eyebrow="Performance and intelligence"
         title="Club Intelligence"
-        description="Signals that need your attention, computed from attendance, performance, membership and finance data."
+        description="Signals that need your attention, computed from attendance, performance, membership, finance and facility data. Ask the assistant anything the data can answer."
       />
 
-      {loading ? (
+      <Tabs
+        className="mb-6"
+        value={tab}
+        onChange={setTab}
+        items={[
+          { value: 'insights', label: 'Club health', icon: HeartPulse, count: loading ? undefined : insights.length },
+          { value: 'assistant', label: 'Ask CLUBOS', icon: Bot },
+        ]}
+      />
+
+      {tab === 'assistant' ? (
+        <ClubAssistant />
+      ) : loading ? (
         <LoadingState label="Analysing club data" />
       ) : (
         <>
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
-            <StatCard glow label="Attendance rate" value={formatPercent(model.overallRate)} icon={Gauge} hint="present or late, all recorded sessions" />
+            <StatCard glow label="Attendance rate" value={formatPercent(model.overall)} icon={Gauge} hint="present or late, all recorded sessions" />
             <StatCard label="Athletes at risk" value={model.atRisk.length} icon={UserX} hint="attending under 70%" />
             <StatCard label="Outstanding payments" value={adminOnly(formatCurrency(model.outstanding))} icon={Wallet} hint={isAdmin ? `${model.overdue.length} overdue` : 'finance is restricted'} />
-            <StatCard label="Expiring in 30 days" value={adminOnly(model.expiring.length)} icon={CalendarClock} hint={isAdmin ? 'memberships to renew' : 'memberships are restricted'} />
+            <StatCard label="Expiring in 30 days" value={adminOnly(model.expiring.length)} icon={CalendarClock} hint={isAdmin ? `${model.expiringWeek.length} this week` : 'memberships are restricted'} />
+          </div>
+          <div className="mt-4 grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
+            <StatCard label="Member engagement" value={formatPercent(model.eng.rate)} icon={HeartPulse} hint={`${model.eng.engaged} of ${model.eng.active} active members, last 30 days`} />
+            <StatCard label="Competition participation" value={formatPercent(model.participation.rate)} icon={Trophy} hint={`${model.participation.participating} of ${model.participation.athletes} athletes`} />
+            <StatCard label="Busiest facility" value={busiest ? busiest.facility.name : '—'} icon={MapPin} hint={busiest ? `${formatPercent(busiest.utilization)} of a 12-hour day` : undefined} />
+            <StatCard label="Best-attending sport" value={model.sports[0] ? humanize(model.sports[0].sport) : '—'} icon={LayoutGrid} hint={model.sports[0] ? `${formatPercent(model.sports[0].rate)} ${model.sportsLabel}` : undefined} />
           </div>
 
           <div className="mt-6">
@@ -239,14 +172,7 @@ export default function ClubIntelligence() {
               <TrendChart data={model.trend} xKey="week" series={[{ key: 'rate', name: 'Attendance' }]} yDomain={[0, 100]} valueFormatter={(v) => `${v}%`} />
             </Card>
             <Card title="Attendance by squad" description="Lowest-attending squads need a conversation first">
-              <BarChart
-                data={model.byTeam}
-                xKey="team"
-                layout="vertical"
-                series={[{ key: 'rate', name: 'Attendance' }]}
-                valueFormatter={(v) => `${v}%`}
-                height={Math.max(240, model.byTeam.length * 34)}
-              />
+              <BarChart data={model.byTeam} xKey="team" layout="vertical" series={[{ key: 'rate', name: 'Attendance' }]} valueFormatter={(v) => `${v}%`} height={Math.max(240, model.byTeam.length * 34)} />
             </Card>
           </div>
 
@@ -271,7 +197,7 @@ export default function ClubIntelligence() {
                 emptyIcon={TrendingUp}
                 emptyTitle="Not enough test results yet"
                 columns={[
-                  { key: 'athlete', header: 'Athlete', render: (r) => <AvatarLabel name={athletesById[r.athleteId].full_name} secondary={r.label} /> },
+                  { key: 'athlete', header: 'Athlete', render: (r) => <AvatarLabel name={r.athlete.full_name} secondary={r.label} /> },
                   { key: 'range', header: 'First to latest', align: 'right', hideOnMobile: true, render: (r) => `${r.first} to ${r.last} ${r.unit}` },
                   { key: 'change', header: 'Gain', align: 'right', render: (r) => <span className="text-success">+{r.change.toFixed(1)}%</span> },
                 ]}

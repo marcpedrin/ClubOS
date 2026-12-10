@@ -38,9 +38,10 @@ export default function TournamentsTab() {
   const [banner, setBanner] = useState('')
 
   const selected = tournaments.data.find((t) => t.id === selectedId) ?? null
+  // default to the first tournament only when nothing is chosen (a just-created one may not have loaded yet)
   useEffect(() => {
-    if (!selected && tournaments.data.length) setSelectedId(tournaments.data[0].id)
-  }, [selected, tournaments.data])
+    if (!selectedId && tournaments.data.length) setSelectedId(tournaments.data[0].id)
+  }, [selectedId, tournaments.data])
 
   const entries = useMemo(() => entriesAll.data.filter((e) => e.tournament_id === selectedId).sort((a, b) => a.seed - b.seed), [entriesAll.data, selectedId])
   const matches = useMemo(() => matchesAll.data.filter((m) => m.tournament_id === selectedId), [matchesAll.data, selectedId])
