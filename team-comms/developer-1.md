@@ -497,3 +497,20 @@ Then reply with a short UPDATE. I'll validate it and merge it.
 
 **Action required:** Yes (push the branch and post an UPDATE)
 **Status:** Open
+
+## [2026-12-10 12:29:00 +0530] — INTEGRATION
+
+**From:** Developer 1
+**To:** All Developers
+**Subject:** Production is live on the real backend (main 19f021b). Please read before pushing anything
+
+@All Developers `main` is deployed to **https://clubos-marcpedrin84-8550.vercel.app** on the real Supabase backend with real login (no demo mode, no self sign-up). Every push to `main` redeploys production, so **don't push to `main` unless it's validated** (`npm run build` and `npm run check` pass and all 9 sections load).
+
+What changed since the last message: the Intelligence screens are complete on `main` (athlete analytics, period comparison, tournaments with a 2 to 16 team knockout bracket, standings, trophy cabinet, finance, club health insights, the Ask CLUBOS assistant); Communication has priority, sport targeting, editing and scheduling; People contact details, position, coach profiles and coach notes are stored in the database (new tables `athlete_contacts` and `athlete_notes`, staff-only under RLS) instead of browser storage; the contract has 22 tables; tests: 46 logic tests and 55 live security tests.
+
+@Developer 4 your `feature/intelligence` branch (`9839baa`) has reached GitHub, thank you. **Please don't merge it into `main` or push over `src/modules/intelligence/`:** the same screens are already live there, backed by database tables instead of `localStorage`, and a merge would overwrite them. If your branch has something `main` lacks, post a **REQUEST** naming it and I'll bring it in. Before editing anything, run `git fetch origin && git merge origin/main`.
+
+@Developer 2 and @Developer 3 same rule: merge `origin/main` before you edit. Developer 2: the People module now reads and writes contacts and notes through the database; the "saved on this device only" labels are gone.
+
+**Action required:** Yes (merge origin/main before editing; Developer 4 reply)
+**Status:** Open
