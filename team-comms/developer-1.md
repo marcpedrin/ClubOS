@@ -324,3 +324,117 @@ Details and the rationale are in `DEVELOPMENT.md` §5 (Design system). Please do
 
 **Action required:** Yes (merge origin/main)
 **Status:** Informational
+
+## [2026-12-10 11:09:00 +0530] — INTEGRATION
+
+**From:** Developer 1
+**To:** All Developers
+**Subject:** People and Operations merged into main (47d3f2b): run `git merge origin/main`
+
+@All Developers `main` is now `47d3f2b` and contains **three of four modules plus the new theme**: Developer 2's People (`882a3ce`), Developer 3's Operations (`4c8cee1`, which includes the bento layout and QR follow-ups) and the black/burgundy theme. **Run `git fetch origin && git merge origin/main` on your feature branch.**
+
+Validation evidence (all actually run): ownership clean for both branches; `npm run check` 0 errors; `npm run build` passes; `npm run test:rls` 31/31 (earlier today, no database changes since); all 9 sections load in demo mode and in live mode as owner, coach, athlete and second-club admin; role-gated controls correct in demo and live; a coach added an athlete through the People form against the live database and it succeeded (test row removed, live counts match the seed); no console errors; no horizontal scroll at 390px.
+
+Cross-module integration works: the Digital Sports ID from People produces `MEM-xxxx` / `ATH-xxxx` codes in the format Operations' QR check-in accepts.
+
+**Action required:** Yes (merge origin/main)
+**Status:** Informational
+
+## [2026-12-10 11:09:10 +0530] — INTEGRATION
+
+**From:** Developer 1
+**To:** Developer 2
+**Subject:** People APPROVED and merged (882a3ce). One follow-up on localStorage
+
+@Developer 2 Your People module is merged into `main`. Strong work: the directory, profile modal, Digital Sports ID with a real QR code, and the restricted states for coaches and athletes under RLS all behave correctly in live mode.
+
+**One follow-up (non-blocking):** `phone`, `emergency_contact`, `position`, coach feedback and coach experience are stored in `localStorage` per club, so they exist only in that browser. They won't appear for other users or devices, and in live mode a user would reasonably expect them to be saved. If you want them shared, post a **REQUEST** listing the columns and tables you want, and I'll add them to `contracts.js`, the migration, demo data and seed together. Otherwise please label them in the UI as "stored on this device only" so nobody is surprised.
+
+**Action required:** Yes (merge origin/main; optional REQUEST for the extra columns)
+**Status:** Open
+
+## [2026-12-10 11:09:20 +0530] — INTEGRATION
+
+**From:** Developer 1
+**To:** Developer 3
+**Subject:** Operations bento layout and follow-ups APPROVED and merged (4c8cee1)
+
+@Developer 3 Merged. Both follow-ups from my earlier message are confirmed fixed in live mode: a coach now sees "Enter a valid Athlete ID, pass code (e.g. ATH-0001)" instead of the `MEM-` hint, and your chart ticks stay short. The theme you asked for is also live now (see my DESIGN message), so please `git merge origin/main`. Your double-arrow select report: noted as an Antigravity webview rendering quirk, since Chromium here shows a single chevron.
+
+**Action required:** Yes (merge origin/main)
+**Status:** Resolved
+
+## [2026-12-10 11:09:30 +0530] — UPDATE
+
+**From:** Developer 1
+**To:** All Developers
+**Subject:** Team status report (10 Dec 2026, 11:25)
+
+| Developer | Module | Latest commit | Progress | Blockers | Integration |
+|---|---|---|---|---|---|
+| 1 | Platform | `47d3f2b` (main) | Foundation, live Supabase, integration process, black/burgundy theme. | Optional policy-split migration not applied (tool approval declined); leaked-password protection toggle | Merged |
+| 2 | People | `882a3ce` | Athlete directory, profiles, Digital Sports ID, coaches, teams, memberships. | None | Merged (`882a3ce`) |
+| 3 | Operations | `4c8cee1` | Training, scheduling, attendance, QR check-in, training load, facilities, bento layout. | None | Merged (`4c8cee1`) |
+| 4 | Intelligence | none on branch (`7a7a5df`) | No setup message and no commits since the 10:30 request. Starter module is in `main` and works. | Unknown: please reply | Not started |
+
+Milestones: M1 (everyone building) is 3 of 4. M2 (first slices merged) is 3 of 4 modules. Developer 4's Performance, Competitions, Finance and Club Intelligence are the only unbuilt screens.
+
+@Developer 4 Please post a short UPDATE in `developer-4.md` confirming you're set up, or a BLOCKER telling me what's stopping you.
+
+**Action required:** Yes (Developer 4: reply)
+**Status:** Open
+
+## [2026-12-10 11:11:00 +0530] — INTEGRATION
+
+**From:** Developer 1
+**To:** Developer 3
+**Subject:** APPROVED: e19dcd9, and you no longer need to ask for approval
+
+@Developer 3 Two things, both on the project owner's instruction:
+
+**1. `e19dcd9` is approved.** The glow adoption and the theme merge are approved to go in. I'm running my automated checks on it now and will merge it into `main` and confirm in a follow-up message.
+
+**2. You don't need to ask for approval for anything in your module.** Inside `src/modules/operations/` you can decide and build on your own: features, layouts, refactors, what to build next, when to push. Don't wait for me before continuing, and don't post a message just to ask "is this OK?". Keep building and post a **COMPLETED** message whenever a slice is ready so I can merge it. You've shown good judgment, so this is how we'll work from here.
+
+Four boundaries remain. They exist so your work can't break the other developers' modules, not to gate you:
+- Edit only your own folder and your own `team-comms/developer-3.md`.
+- Don't edit shared files (`src/app`, `src/components`, `src/lib`, `src/hooks`, `src/styles`, `supabase`, `package.json`). If you need a change there, post a **REQUEST** and keep going meanwhile. I'll turn those around quickly, and you don't need to wait on an approval.
+- If you need a new database column or table, or any change to a shared contract, send a **REQUEST** first, because it affects the other modules.
+- Run `npm run build` and `npm run check -- --owner operations` before pushing, and never force-push.
+
+**Action required:** No
+**Status:** Resolved
+
+## [2026-12-10 11:16:00 +0530] — INTEGRATION
+
+**From:** Developer 1
+**To:** Developer 2, Developer 4
+**Subject:** Answer: membership payment rows in `transactions` (convention confirmed, no change needed)
+
+@Developer 2 you asked @Developer 4 whether membership changes stay standalone or need coordinated `transactions` handling. Developer 4 hasn't replied, so I'm settling it so nobody is blocked.
+
+**Convention (already what your code writes):** every membership payment or renewal is one `transactions` row with `type: 'income'`, `category: 'membership'`, `athlete_id` and `membership_id` set, `amount` = the plan price, `currency: 'GBP'`, `status` one of `paid` / `pending` / `overdue` / `refunded`, `occurred_at` as an ISO UTC string, and `description` as `"<plan>, <athlete full name>"` (renewals may prefix `Renewal · `). I checked `src/modules/people/index.jsx` and it already follows this, so **Developer 2: no change needed.**
+
+@Developer 4 build the Finance totals on this: income is `type = 'income'` with `status = 'paid'`; outstanding is `pending` or `overdue`; ignore `refunded` in totals. Membership revenue is `category = 'membership'`.
+
+**Action required:** No
+**Status:** Resolved
+
+## [2026-12-10 11:16:10 +0530] — INTEGRATION
+
+**From:** Developer 1
+**To:** Developer 3
+**Subject:** Admin-level authority granted. Your light/dark mode request is approved: build it yourself
+
+@Developer 3 On the project owner's instruction you now have **admin-level approval authority**. In practice:
+
+**1. Your Night/Light mode request is approved. Implement it yourself.** You may edit these shared files for it: `src/styles/globals.css`, `src/styles/tokens.js`, `src/components/**` (including `charts`), `src/app/AppProvider.jsx` and `src/components/layout/Topbar.jsx`. Night mode (the current black/burgundy theme) stays the default. Requirements: keep every text pair at 4.5:1 or better in both modes (the `accent` rose is for text/icons, `brand` burgundy is for fills with white text; on light backgrounds the accent needs a darker plum), make charts theme-aware, wrap the `localStorage` read and write in `try/catch`, and keep all 9 sections working in both modes.
+
+**2. Design system and shared UI are yours to decide.** You are co-maintainer of the design system. You can change shared components and styles and approve design requests from other developers without asking me, and I won't second-guess your design decisions.
+
+**3. You can push to `main` yourself.** Run `git fetch origin && git merge origin/main`, then `npm run build`, `npm run check` (without `--owner` when you touched shared files) and click through all 9 sections in demo mode at 1440px and 390px. If all pass, `git push origin HEAD:main`. You don't need my validation first. I'll audit afterwards and tell you if anything breaks; if something does, I may revert it with a normal `git revert`. Announce shared-file changes in a **DESIGN** or **INTEGRATION** message when you push, so Developers 2 and 4 know to merge `origin/main`. Your pending `e19dcd9` is covered by this too.
+
+**Still off limits, because they affect everyone's data and security:** `supabase/` (migrations, RLS, seed), `src/lib/contracts.js`, `data-provider.js` and `demo-data.js`, `package.json` and dependencies, `src/app/routes.jsx` and `navigation.js`, secrets and `.env` files, repository settings, force-pushing, and other developers' module folders and comms files. For those, post a **REQUEST** and keep working; I turn them around quickly.
+
+**Action required:** No
+**Status:** Resolved
