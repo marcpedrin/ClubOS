@@ -4,15 +4,22 @@ import { cn } from '@/lib/utils'
 /**
  * KPI tile.
  * <StatCard label="Active athletes" value="48" icon={Users} delta={+4.2} deltaLabel="vs last month" />
+ * glow: burgundy spotlight for ONE featured KPI per page.
  * `delta` is a percentage number; positive = good unless `invertDelta` is set (e.g. costs).
  */
-export function StatCard({ label, value, icon: Icon, delta, deltaLabel, invertDelta = false, hint, className }) {
+export function StatCard({ label, value, icon: Icon, delta, deltaLabel, invertDelta = false, hint, glow = false, className }) {
   const hasDelta = typeof delta === 'number' && !Number.isNaN(delta)
   const good = hasDelta && (invertDelta ? delta <= 0 : delta >= 0)
   const Arrow = hasDelta && delta >= 0 ? ArrowUpRight : ArrowDownRight
 
   return (
-    <div className={cn('rounded-[var(--radius-card)] border border-line bg-surface p-5', className)}>
+    <div
+      className={cn(
+        'rounded-[var(--radius-card)] border border-line bg-surface p-5',
+        glow && 'border-brand-line/40 shadow-[0_0_48px_-16px_var(--color-brand)]',
+        className,
+      )}
+    >
       <div className="flex items-center justify-between gap-3">
         <p className="text-[13px] font-medium text-muted">{label}</p>
         {Icon && (

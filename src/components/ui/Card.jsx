@@ -4,12 +4,17 @@ import { cn } from '@/lib/utils'
  * The one card surface. Optional header via title/description/actions.
  * <Card title="Upcoming sessions" actions={<Button size="sm">View all</Button>}>...</Card>
  * padding: "md" (default) | "none" (for tables that run edge to edge)
+ * glow: burgundy spotlight for ONE featured card per page (e.g. the headline KPI)
  */
-export function Card({ title, description, actions, padding = 'md', className, bodyClassName, children, ...props }) {
+export function Card({ title, description, actions, padding = 'md', glow = false, className, bodyClassName, children, ...props }) {
   const hasHeader = title || actions
   return (
     <section
-      className={cn('rounded-[var(--radius-card)] border border-line bg-surface', className)}
+      className={cn(
+        'rounded-[var(--radius-card)] border border-line bg-surface',
+        glow && 'border-brand-line/40 shadow-[0_0_48px_-16px_var(--color-brand)]',
+        className,
+      )}
       {...props}
     >
       {hasHeader && (

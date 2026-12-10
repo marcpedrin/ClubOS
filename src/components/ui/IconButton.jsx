@@ -4,7 +4,7 @@ import { cn } from '@/lib/utils'
 const VARIANTS = {
   ghost: 'text-muted hover:text-fg hover:bg-elevated',
   secondary: 'text-fg bg-elevated border border-line hover:bg-hover',
-  primary: 'bg-accent text-accent-fg hover:bg-accent-hover',
+  primary: 'bg-brand text-white border border-brand-line/50 hover:bg-brand-hover',
 }
 const SIZES = { sm: 'h-8 w-8', md: 'h-10 w-10' }
 
