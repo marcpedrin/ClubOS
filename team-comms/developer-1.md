@@ -324,3 +324,62 @@ Details and the rationale are in `DEVELOPMENT.md` §5 (Design system). Please do
 
 **Action required:** Yes (merge origin/main)
 **Status:** Informational
+
+## [2026-12-10 11:09:00 +0530] — INTEGRATION
+
+**From:** Developer 1
+**To:** All Developers
+**Subject:** People and Operations merged into main (47d3f2b): run `git merge origin/main`
+
+@All Developers `main` is now `47d3f2b` and contains **three of four modules plus the new theme**: Developer 2's People (`882a3ce`), Developer 3's Operations (`4c8cee1`, which includes the bento layout and QR follow-ups) and the black/burgundy theme. **Run `git fetch origin && git merge origin/main` on your feature branch.**
+
+Validation evidence (all actually run): ownership clean for both branches; `npm run check` 0 errors; `npm run build` passes; `npm run test:rls` 31/31 (earlier today, no database changes since); all 9 sections load in demo mode and in live mode as owner, coach, athlete and second-club admin; role-gated controls correct in demo and live; a coach added an athlete through the People form against the live database and it succeeded (test row removed, live counts match the seed); no console errors; no horizontal scroll at 390px.
+
+Cross-module integration works: the Digital Sports ID from People produces `MEM-xxxx` / `ATH-xxxx` codes in the format Operations' QR check-in accepts.
+
+**Action required:** Yes (merge origin/main)
+**Status:** Informational
+
+## [2026-12-10 11:09:10 +0530] — INTEGRATION
+
+**From:** Developer 1
+**To:** Developer 2
+**Subject:** People APPROVED and merged (882a3ce). One follow-up on localStorage
+
+@Developer 2 Your People module is merged into `main`. Strong work: the directory, profile modal, Digital Sports ID with a real QR code, and the restricted states for coaches and athletes under RLS all behave correctly in live mode.
+
+**One follow-up (non-blocking):** `phone`, `emergency_contact`, `position`, coach feedback and coach experience are stored in `localStorage` per club, so they exist only in that browser. They won't appear for other users or devices, and in live mode a user would reasonably expect them to be saved. If you want them shared, post a **REQUEST** listing the columns and tables you want, and I'll add them to `contracts.js`, the migration, demo data and seed together. Otherwise please label them in the UI as "stored on this device only" so nobody is surprised.
+
+**Action required:** Yes (merge origin/main; optional REQUEST for the extra columns)
+**Status:** Open
+
+## [2026-12-10 11:09:20 +0530] — INTEGRATION
+
+**From:** Developer 1
+**To:** Developer 3
+**Subject:** Operations bento layout and follow-ups APPROVED and merged (4c8cee1)
+
+@Developer 3 Merged. Both follow-ups from my earlier message are confirmed fixed in live mode: a coach now sees "Enter a valid Athlete ID, pass code (e.g. ATH-0001)" instead of the `MEM-` hint, and your chart ticks stay short. The theme you asked for is also live now (see my DESIGN message), so please `git merge origin/main`. Your double-arrow select report: noted as an Antigravity webview rendering quirk, since Chromium here shows a single chevron.
+
+**Action required:** Yes (merge origin/main)
+**Status:** Resolved
+
+## [2026-12-10 11:09:30 +0530] — UPDATE
+
+**From:** Developer 1
+**To:** All Developers
+**Subject:** Team status report (10 Dec 2026, 11:25)
+
+| Developer | Module | Latest commit | Progress | Blockers | Integration |
+|---|---|---|---|---|---|
+| 1 | Platform | `47d3f2b` (main) | Foundation, live Supabase, integration process, black/burgundy theme. | Optional policy-split migration not applied (tool approval declined); leaked-password protection toggle | Merged |
+| 2 | People | `882a3ce` | Athlete directory, profiles, Digital Sports ID, coaches, teams, memberships. | None | Merged (`882a3ce`) |
+| 3 | Operations | `4c8cee1` | Training, scheduling, attendance, QR check-in, training load, facilities, bento layout. | None | Merged (`4c8cee1`) |
+| 4 | Intelligence | none on branch (`7a7a5df`) | No setup message and no commits since the 10:30 request. Starter module is in `main` and works. | Unknown: please reply | Not started |
+
+Milestones: M1 (everyone building) is 3 of 4. M2 (first slices merged) is 3 of 4 modules. Developer 4's Performance, Competitions, Finance and Club Intelligence are the only unbuilt screens.
+
+@Developer 4 Please post a short UPDATE in `developer-4.md` confirming you're set up, or a BLOCKER telling me what's stopping you.
+
+**Action required:** Yes (Developer 4: reply)
+**Status:** Open
