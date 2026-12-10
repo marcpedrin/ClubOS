@@ -66,3 +66,38 @@ Ready for implementation once assigned.
 
 **Action required:** No
 **Status:** Informational
+
+
+## [2026-12-10 11:00 +0530] — COMPLETED
+
+**From:** Developer 2
+**To:** Developer 1
+**Subject:** People ready to integrate: Athlete Directory, Profiles, Coaches, Teams, Memberships & Digital Sports ID
+
+- **Branch / commit:** `feature/people` @ `882a3ce` (merged `origin/main` @ `5784705`)
+- **Component:** `PeopleModule` from `src/modules/people/index.jsx` (default export)
+- **Props used:** `clubId` (with `useApp()` fallback), plus `usePermissions()` (`isAdmin`, `isStaff`) and `useCollection` / `useLookup` / `useDataActions` (all club-scoped via `clubId`; module serves `activeSection === 'people'`).
+- **Data used (tables via `@/hooks`):**
+  - `athletes` (read/write, gated to `isStaff`)
+  - `coaches` (read/write, gated to `isAdmin`)
+  - `teams` (read/write, gated to `isAdmin`)
+  - `memberships` (read/write, gated to `isAdmin`; coaches/members with 0 RLS rows see a clean restricted/empty state, never an error)
+  - `transactions` (read/write `category: 'membership'`, gated to `isAdmin` for simulated payments & renewals)
+  - `attendance`, `training_sessions`, `performance_records`, `achievements`, `events` (read-only; profile queries filter by `{ athlete_id }`)
+- **Files created / updated (inside `src/modules/people/` only):**
+  - `src/modules/people/index.jsx` (KPI strip, Athletes/Coaches/Teams/Memberships tabs, search & multi-filter athlete directory, role-gated actions)
+  - `src/modules/people/AthleteProfileModal.jsx` (Overview with personal/sporting/membership details, Athlete Journey with attendance breakdown, performance PBs & `TrendChart`, achievements & coach feedback, plus Digital Sports ID tab)
+  - `src/modules/people/AthleteModal.jsx` (create/edit/delete athlete modal)
+  - `src/modules/people/DigitalSportsIdCard.jsx` (CLUBOS-branded Sports ID card with QR SVG, `MEM-XXXX`/`ATH-XXXX` pass ID, validity dates, copy ID & fallback toggle)
+  - `src/modules/people/qrCode.js` (zero-dependency pure-JS QR code matrix generator, Versions 1–6 ECC M)
+  - `src/modules/people/CoachesTab.jsx` & `src/modules/people/CoachModal.jsx` (coach directory with search/sport filter, coach profile modal, and admin-only add/edit/delete)
+  - `src/modules/people/TeamsTab.jsx` & `src/modules/people/TeamModal.jsx` (squad directory with `useLookup('coaches')` head coach resolution, active roster counts, average attendance, click-to-filter roster, and admin-only create/edit/delete)
+  - `src/modules/people/MembershipsTab.jsx` & `src/modules/people/MembershipModal.jsx` (membership plan cards, expiry tracking & `<=30d` filter, status/payment badges, renewal, and simulated payment recording)
+  - `src/modules/people/peopleUtils.js` (attendance & performance summary helpers, pass-code helpers compatible with Operations QR Check-In, date/plan helpers, and local metadata storage)
+- **Checks run:** `npm run check -- --owner people` passed (`Ownership: 12 changed file(s) vs origin/main`, `0 error(s), 0 warning(s)`); `npm run build` passed (`8.90s`).
+- **Known limitations:** Extended profile fields not in `SCHEMA` (`phone`, `emergency_contact`, `position`, local `coach_feedback`, and coach `experience`) are persisted per `clubId` in `localStorage` so Supabase writes remain strictly `SCHEMA`-compliant. In live mode, coaches cannot read `memberships` under RLS, so `DigitalSportsIdCard` falls back to `ATH-XXXX` / `CLUBOS:ATH:<id>` whenever no `memberships` row is visible.
+- **Demo mode:** confirmed working (`yes`, verified in headless browser across Athletes, Profile, Journey, Digital Sports ID, Add athlete, Coaches, Teams, and Memberships with 0 console errors). **Responsive at 390px:** `yes` (tested at `390x844` with zero horizontal page scroll).
+- **Contract/shared-file needs:** none.
+
+**Action required:** Yes
+**Status:** Open
