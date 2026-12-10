@@ -52,6 +52,11 @@ function SignIn() {
           >
             {mode === 'signin' ? 'No account? Create one' : 'Already have an account? Sign in'}
           </button>
+          <div className="mt-5 border-t border-line pt-4 text-center">
+            <a href="/?demo=1" className="text-[13px] font-medium text-accent hover:underline">
+              Explore the demo with sample data (no login)
+            </a>
+          </div>
         </Card>
       </div>
     </div>

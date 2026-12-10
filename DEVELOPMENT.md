@@ -327,7 +327,12 @@ The UI hides controls by role (`usePermissions()`), but that is cosmetic: every 
 - Leaked-password protection is off. It's a dashboard toggle (Authentication → Policies) and may need a paid plan.
 
 ### Deployment (Vercel)
-`vercel.json` makes the app deploy as a static Vite site: every route rewrites to `index.html` (React Router), and the **deployed build is forced into demo mode** (`VITE_DEMO_MODE=true`), so the public URL shows sample data with no login and never exposes a database. To deploy a *live* version, remove that line and set `VITE_SUPABASE_URL` and `VITE_SUPABASE_ANON_KEY` as Vercel environment variables (publishable key only, never a service-role key).
+`vercel.json` makes the app deploy as a static Vite site (every route rewrites to `index.html` for React Router). The Vercel project `clubos` is linked to this repo: **every push to `main` deploys to production** (`https://clubos-marcpedrin84-8550.vercel.app`).
+
+- **Live mode is the default in production.** Vercel environment variables `VITE_SUPABASE_URL` and `VITE_SUPABASE_ANON_KEY` (the publishable key; never a service-role key) point the app at the Supabase project, so visitors see the sign-in screen and data is protected by row-level security.
+- **Demo without login:** open `/?demo=1` (linked from the sign-in screen) for sample data; `/?demo=0` returns to the live club. This is a runtime switch, remembered per browser tab.
+- To force a demo-only deployment, set `VITE_DEMO_MODE=true` in Vercel and redeploy.
+- Supabase email sign-up confirmation links use the Supabase "Site URL" setting; set it to the production URL (Authentication, URL Configuration) before inviting real users. The seeded test accounts already work.
 
 ### Setting up a new Supabase project (if you need another one)
 1. Create a Supabase project.

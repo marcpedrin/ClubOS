@@ -2,6 +2,7 @@ import { NavLink } from 'react-router-dom'
 import { FlaskConical, X } from 'lucide-react'
 import { visibleNavItems } from '@/app/navigation'
 import { useApp } from '@/app/AppProvider'
+import { CAN_GO_LIVE } from '@/lib/supabase'
 import { cn } from '@/lib/utils'
 import { IconButton } from '@/components/ui'
 import { Logo } from './Logo'
@@ -72,7 +73,18 @@ export function Sidebar({ open, onClose }) {
               <FlaskConical size={14} /> Demo mode
             </p>
             <p className="mt-1 text-xs leading-relaxed text-muted">
-              Sample data, no login. Changes are kept until you reload the page. Add Supabase keys to go live.
+              Sample data, no login. Changes are kept until you reload the page.
+              {CAN_GO_LIVE ? (
+                <>
+                  {' '}
+                  <a href="/?demo=0" className="font-medium text-accent hover:underline">
+                    Switch to the live club
+                  </a>
+                  .
+                </>
+              ) : (
+                ' Add Supabase keys to go live.'
+              )}
             </p>
           </div>
         )}
