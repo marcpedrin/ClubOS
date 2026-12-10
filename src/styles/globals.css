@@ -1,36 +1,43 @@
 /*
  * CLUBOS global stylesheet — OWNED BY DEVELOPER 1.
  * Design tokens live in @theme below and become Tailwind utilities:
- *   bg-canvas  bg-sidebar  bg-surface  bg-elevated  bg-accent
- *   text-fg    text-muted  text-subtle text-accent
- *   border-line border-line-strong
+ *   bg-canvas  bg-sidebar  bg-surface  bg-elevated  bg-brand (burgundy fill, white text)
+ *   text-fg    text-muted  text-subtle text-accent (rose tint, for text/icons)
+ *   border-line border-line-strong  border-brand-line
  *   text-success / bg-success-soft, text-warning / bg-warning-soft, text-danger / bg-danger-soft
  * Do NOT add raw hex colours in modules. Use these tokens or ask Developer 1 for a new one.
  */
 @import 'tailwindcss';
 
 @theme {
-  /* Surfaces */
-  --color-canvas: #0b0d0c;
-  --color-sidebar: #101311;
-  --color-surface: #151a17;
-  --color-elevated: #1b211d;
-  --color-hover: #202722;
+  /* Surfaces: true black canvas, warm obsidian cards */
+  --color-canvas: #000000;
+  --color-sidebar: #080506;
+  --color-surface: #0e0a0c;
+  --color-elevated: #171114;
+  --color-hover: #1f171b;
 
-  /* Accent */
-  --color-accent: #b7f34a;
-  --color-accent-hover: #c6f86b;
-  --color-accent-fg: #0b0d0c;
-  --color-accent-soft: rgb(183 243 74 / 0.12);
+  /* Brand (burgundy). FILLS ONLY: buttons, active pills. Always put white text on it. */
+  --color-brand: #6d001a;
+  --color-brand-hover: #8a0a26;
+  --color-brand-line: #9e1b38;
+  --color-brand-soft: rgb(109 0 26 / 0.35);
+
+  /* Accent (rose tint of the brand). For TEXT, ICONS and CHART LINES on dark surfaces (>= 6:1).
+     Burgundy itself is unreadable as text on black (1.6:1), so never use text-brand. */
+  --color-accent: #e56b93;
+  --color-accent-hover: #ef7a9c;
+  --color-accent-fg: #0e0a0c;
+  --color-accent-soft: rgb(229 107 147 / 0.14);
 
   /* Text */
-  --color-fg: #f5f7f4;
-  --color-muted: #929a93;
-  --color-subtle: #646b65;
+  --color-fg: #ffffff;
+  --color-muted: #a8a0a3;
+  --color-subtle: #8a8084;
 
   /* Borders */
-  --color-line: #282f29;
-  --color-line-strong: #343c35;
+  --color-line: #2a2024;
+  --color-line-strong: #3a2d33;
 
   /* Status */
   --color-success: #72d69a;
@@ -68,7 +75,7 @@
   }
 
   ::selection {
-    background: rgb(183 243 74 / 0.3);
+    background: rgb(229 107 147 / 0.35);
   }
 
   :focus-visible {

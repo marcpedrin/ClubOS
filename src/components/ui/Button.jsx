@@ -3,7 +3,7 @@ import { Loader2 } from 'lucide-react'
 import { cn } from '@/lib/utils'
 
 const VARIANTS = {
-  primary: 'bg-accent text-accent-fg hover:bg-accent-hover font-semibold',
+  primary: 'bg-brand text-white border border-brand-line/50 hover:bg-brand-hover font-semibold',
   secondary: 'bg-elevated text-fg border border-line hover:bg-hover hover:border-line-strong',
   ghost: 'text-muted hover:text-fg hover:bg-elevated',
   danger: 'bg-danger-soft text-danger border border-danger/30 hover:bg-danger/20',

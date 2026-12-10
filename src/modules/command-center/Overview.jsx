@@ -114,7 +114,7 @@ export default function Overview() {
         <LoadingState variant="cards" />
       ) : (
         <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
-          <StatCard label="Active athletes" value={stats.active} icon={Users} hint={`of ${stats.total} registered`} />
+          <StatCard glow label="Active athletes" value={stats.active} icon={Users} hint={`of ${stats.total} registered`} />
           <StatCard label="Sessions next 7 days" value={sessions.data.length} icon={CalendarCheck} hint="across all squads" />
           <StatCard label="Attendance, last 14 days" value={formatPercent(stats.rate)} icon={CalendarCheck} hint="present or late" />
           <StatCard

@@ -137,22 +137,27 @@ A crash inside a module is caught by its error boundary, so it can't take down t
 
 ## 5. Design system (non-negotiable)
 
-Premium sports-tech, dark theme. One product, one look.
+Premium sports-tech, black and burgundy dark theme. One product, one look. (Theme changed from charcoal/lime to black/burgundy on 10 Dec 2026 on the project owner's approval.)
 
 ### Tokens (Tailwind classes)
 
 | Token | Hex | Classes |
 |---|---|---|
-| Background | `#0B0D0C` | `bg-canvas` |
-| Sidebar | `#101311` | `bg-sidebar` |
-| Surface (cards) | `#151A17` | `bg-surface` |
-| Elevated (inputs, menus) | `#1B211D` | `bg-elevated`, hover `bg-hover` |
-| Accent (electric lime) | `#B7F34A` | `bg-accent text-accent-fg`, `text-accent`, `bg-accent-soft` |
-| Primary text | `#F5F7F4` | `text-fg` |
-| Secondary text | `#929A93` | `text-muted` (tertiary: `text-subtle`) |
-| Border | `#282F29` | `border-line` (stronger: `border-line-strong`) |
+| Background | `#000000` | `bg-canvas` |
+| Sidebar | `#080506` | `bg-sidebar` |
+| Surface (cards) | `#0E0A0C` | `bg-surface` |
+| Elevated (inputs, menus) | `#171114` | `bg-elevated`, hover `bg-hover` |
+| **Brand (burgundy), fills only** | `#6D001A` | `bg-brand text-white`, hover `bg-brand-hover`, ring `border-brand-line` (`#9E1B38`), tint `bg-brand-soft` |
+| **Accent (rose), text/icons/lines** | `#E56B93` | `text-accent`, `bg-accent-soft`, `border-accent/25` |
+| Primary text | `#FFFFFF` | `text-fg` |
+| Secondary text | `#A8A0A3` | `text-muted` (tertiary: `text-subtle` `#8A8084`) |
+| Border | `#2A2024` | `border-line` (stronger: `border-line-strong`) |
 | Success / Warning / Danger | `#72D69A` / `#E9B65A` / `#ED7373` | `text-success` `bg-success-soft`, etc. |
 | Info | `#7FB2E5` | `text-info` `bg-info-soft` |
+
+**Why two burgundy tokens:** `#6D001A` is a great fill (white text on it is 12.6:1) but unreadable as text on black (1.6:1). So fills use `brand` with white text, and anything that must be *read* (eyebrows, icons, links, chart lines) uses the rose `accent` (6.1 to 6.9:1). Never write `text-brand`. Don't use `bg-accent` for large fills; use `<Button>` or `bg-brand text-white`.
+
+Shared look: pill-shaped `<Tabs>` and sidebar item, burgundy `<Button>` primary, and an optional `glow` prop on `<Card>` / `<StatCard>` (use on at most one featured card per page).
 
 For charts and JS, use `import { colors, seriesColors } from '@/styles/tokens'`.
 

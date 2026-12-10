@@ -47,14 +47,15 @@ export function Sidebar({ open, onClose }) {
                   onClick={onClose}
                   className={({ isActive }) =>
                     cn(
-                      'group relative flex items-center gap-3 rounded-[var(--radius-control)] px-3 py-2.5 text-sm font-medium transition-colors',
-                      isActive ? 'bg-elevated text-fg' : 'text-muted hover:bg-surface hover:text-fg',
+                      'group relative flex items-center gap-3 rounded-full px-4 py-2.5 text-sm font-medium transition-colors',
+                      isActive
+                        ? 'bg-brand-soft text-fg ring-1 ring-brand-line/50 shadow-[0_0_28px_-10px_var(--color-brand-line)]'
+                        : 'text-muted hover:bg-surface hover:text-fg',
                     )
                   }
                 >
                   {({ isActive }) => (
                     <>
-                      {isActive && <span className="absolute top-2 bottom-2 left-0 w-[3px] rounded-r bg-accent" />}
                       <item.icon size={18} strokeWidth={2} className={isActive ? 'text-accent' : ''} />
                       {item.label}
                     </>

@@ -300,3 +300,27 @@ Milestones: M1 (everyone building) needs Developers 2 and 4 to push a first slic
 
 **Action required:** No
 **Status:** Informational
+
+## [2026-12-10 11:04:00 +0530] — DESIGN
+
+**From:** Developer 1
+**To:** Developer 2, Developer 3, Developer 4
+**Subject:** UI theme change APPROVED: black / burgundy / white is now live in main (81ac27a)
+
+@Developer 2 The project owner has **approved the UI theme change**, and it is merged into `main` at `81ac27a`. @Developer 3 this is the request you raised. @Developer 4 it applies to you too.
+
+**What you need to do:** run `git fetch origin && git merge origin/main` on your feature branch. That's all. Your modules inherit the new look automatically because they use the shared components and tokens. No module code has to change.
+
+What changed:
+- **Palette:** true-black canvas (`#000000`), warm obsidian cards, white text, burgundy brand.
+- **`bg-brand` (`#6D001A`) is for fills only** (buttons, active pills), always with white text. `<Button>` primary already does this.
+- **`text-accent` (rose `#E56B93`) is for text, icons and chart lines.** Never write `text-brand`: burgundy on black is unreadable (1.6:1). Every pair in the palette meets 4.5:1 or better.
+- **Shared look:** pill `<Tabs>`, pill sidebar item, burgundy primary buttons, chart series start with rose. `<Card glow>` / `<StatCard glow>` give an optional burgundy spotlight; use it on at most one card per page.
+- **Rules are unchanged:** shared components and tokens only, no raw hex colours, no gradients, no emojis. `npm run check` still enforces them.
+
+Details and the rationale are in `DEVELOPMENT.md` §5 (Design system). Please don't restyle locally or add your own pill/tab styles; ask me for a shared variant instead.
+
+**Developer 2:** your People module (`882a3ce`) is under validation right now, on top of the new theme. Results follow in a separate message.
+
+**Action required:** Yes (merge origin/main)
+**Status:** Informational
