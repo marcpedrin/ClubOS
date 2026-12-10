@@ -39,6 +39,15 @@
   --color-line: #2a2024;
   --color-line-strong: #3a2d33;
 
+  /* Charts */
+  --color-chart-cursor: rgb(255 255 255 / 0.04);
+  --color-series-1: #e56b93;
+  --color-series-2: #7fb2e5;
+  --color-series-3: #e9b65a;
+  --color-series-4: #72d69a;
+  --color-series-5: #c49be8;
+  --color-series-6: #b9aeb2;
+
   /* Status */
   --color-success: #72d69a;
   --color-success-soft: rgb(114 214 154 / 0.12);
@@ -75,7 +84,7 @@
   }
 
   ::selection {
-    background: rgb(229 107 147 / 0.35);
+    background: var(--color-accent-soft);
   }
 
   :focus-visible {
@@ -109,4 +118,50 @@
 
 .animate-fade-in {
   animation: clubos-fade-in 160ms ease-out;
+}
+
+/* Light mode overrides (Night mode above is the default) */
+:root[data-theme='light'] {
+  color-scheme: light;
+
+  --color-canvas: #faf7f8;
+  --color-sidebar: #ffffff;
+  --color-surface: #ffffff;
+  --color-elevated: #f3ecee;
+  --color-hover: #eae0e4;
+
+  --color-brand: #6d001a;
+  --color-brand-hover: #8a0a26;
+  --color-brand-line: #9e1b38;
+  --color-brand-soft: rgb(109 0 26 / 0.10);
+
+  /* Darker plum accent for >= 4.5:1 text/icon/chart contrast on light surfaces */
+  --color-accent: #8c0f34;
+  --color-accent-hover: #6d001a;
+  --color-accent-fg: #ffffff;
+  --color-accent-soft: rgb(140 15 52 / 0.10);
+
+  --color-fg: #0e0a0c;
+  --color-muted: #574d51;
+  --color-subtle: #6b5f64;
+
+  --color-line: #e4dade;
+  --color-line-strong: #cbbcc2;
+
+  --color-success: #166534;
+  --color-success-soft: rgb(22 101 52 / 0.10);
+  --color-warning: #8a5300;
+  --color-warning-soft: rgb(138 83 0 / 0.11);
+  --color-danger: #b42318;
+  --color-danger-soft: rgb(180 35 24 / 0.10);
+  --color-info: #1d4ed8;
+  --color-info-soft: rgb(29 78 216 / 0.10);
+
+  --color-chart-cursor: rgb(14 10 12 / 0.04);
+  --color-series-1: #8c0f34;
+  --color-series-2: #1d4ed8;
+  --color-series-3: #8a5300;
+  --color-series-4: #166534;
+  --color-series-5: #6d28d9;
+  --color-series-6: #574d51;
 }

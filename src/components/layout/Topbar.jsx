@@ -1,4 +1,4 @@
-import { Building2, ChevronDown, FlaskConical, LogOut, Menu, ShieldCheck, UserCog } from 'lucide-react'
+import { Building2, ChevronDown, FlaskConical, LogOut, Menu, Moon, ShieldCheck, Sun, UserCog } from 'lucide-react'
 import { useApp } from '@/app/AppProvider'
 import { ROLES } from '@/lib/contracts'
 import { humanize } from '@/lib/utils'
@@ -6,7 +6,7 @@ import { Avatar, Badge, Button, Dropdown, IconButton } from '@/components/ui'
 
 /** Global top bar: page title, club switcher, role, demo indicator, user menu. */
 export function Topbar({ title, onOpenMenu }) {
-  const { user, club, clubs, setClubId, role, setDemoRole, demoMode, signOut } = useApp()
+  const { user, club, clubs, setClubId, role, setDemoRole, demoMode, theme, toggleTheme, signOut } = useApp()
 
   return (
     <header className="sticky top-0 z-20 flex min-w-0 h-[var(--spacing-topbar)] items-center gap-3 border-b border-line bg-canvas/85 px-4 backdrop-blur-md sm:px-6 lg:px-8">
@@ -38,6 +38,17 @@ export function Topbar({ title, onOpenMenu }) {
           />
           </span>
         )}
+
+        <Button
+          variant="secondary"
+          size="sm"
+          icon={theme === 'light' ? Moon : Sun}
+          onClick={toggleTheme}
+          aria-label={theme === 'light' ? 'Switch to night mode' : 'Switch to light mode'}
+          title={theme === 'light' ? 'Switch to night mode' : 'Switch to light mode'}
+        >
+          <span className="hidden sm:inline">{theme === 'light' ? 'Night' : 'Light'}</span>
+        </Button>
 
         {demoMode ? (
           <Dropdown

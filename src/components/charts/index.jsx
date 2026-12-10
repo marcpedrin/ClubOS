@@ -123,7 +123,7 @@ export function BarChart({ data, xKey, series, height = 260, stacked = false, va
             <YAxis {...axisProps} tickFormatter={axisFormatter} width={56} />
           </>
         )}
-        <Tooltip content={<ChartTooltip valueFormatter={valueFormatter} />} cursor={{ fill: 'rgba(255,255,255,0.03)' }} />
+        <Tooltip content={<ChartTooltip valueFormatter={valueFormatter} />} cursor={{ fill: colors.chartCursor }} />
         {series.length > 1 && <Legend iconType="circle" iconSize={8} formatter={LegendText} />}
         {series.map((s, i) => (
           <Bar

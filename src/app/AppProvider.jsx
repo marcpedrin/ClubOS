@@ -11,6 +11,16 @@ import { buildDemoData, DEMO_DEFAULT_CLUB_ID, DEMO_USER } from '@/lib/demo-data'
 
 const AppContext = createContext(null)
 const DEMO_CLUBS = buildDemoData().clubs
+const THEME_STORAGE_KEY = 'clubos-theme'
+
+function readStoredTheme() {
+  try {
+    const saved = window.localStorage.getItem(THEME_STORAGE_KEY)
+    return saved === 'light' || saved === 'night' ? saved : 'night'
+  } catch {
+    return 'night'
+  }
+}
 
 export function AppProvider({ children }) {
   const [session, setSession] = useState(null)
@@ -20,6 +30,7 @@ export function AppProvider({ children }) {
   )
   const [clubId, setClubId] = useState(DEMO_MODE ? DEMO_DEFAULT_CLUB_ID : null)
   const [demoRole, setDemoRole] = useState('admin')
+  const [theme, setThemeState] = useState(readStoredTheme)
   const [membershipError, setMembershipError] = useState(null)
   // Supabase mode: true once the signed-in user's club memberships have been fetched.
   const [membershipsLoaded, setMembershipsLoaded] = useState(DEMO_MODE)
@@ -64,6 +75,26 @@ export function AppProvider({ children }) {
     }
   }, [session?.user?.id])
 
+  const setTheme = useCallback((next) => {
+    setThemeState(next === 'light' ? 'light' : 'night')
+  }, [])
+
+  const toggleTheme = useCallback(() => {
+    setThemeState((prev) => (prev === 'light' ? 'night' : 'light'))
+  }, [])
+
+  useEffect(() => {
+    if (typeof document !== 'undefined') {
+      document.documentElement.dataset.theme = theme
+      document.documentElement.style.colorScheme = theme === 'light' ? 'light' : 'dark'
+    }
+    try {
+      window.localStorage.setItem(THEME_STORAGE_KEY, theme)
+    } catch {
+      // Ignore storage errors (private browsing / restricted context)
+    }
+  }, [theme])
+
   const signOut = useCallback(async () => {
     if (!DEMO_MODE) await supabase.auth.signOut()
   }, [])
@@ -89,10 +120,13 @@ export function AppProvider({ children }) {
       role: DEMO_MODE ? demoRole : (active?.role ?? 'member'),
       /** Demo only: preview the UI as another role. No-op in Supabase mode. */
       setDemoRole: DEMO_MODE ? setDemoRole : () => {},
+      theme,
+      setTheme,
+      toggleTheme,
       membershipError,
       signOut,
     }
-  }, [authReady, membershipsLoaded, session, memberships, clubId, demoRole, membershipError, signOut])
+  }, [authReady, membershipsLoaded, session, memberships, clubId, demoRole, theme, setTheme, toggleTheme, membershipError, signOut])
 
   return <AppContext.Provider value={value}>{children}</AppContext.Provider>
 }
